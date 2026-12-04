@@ -35,6 +35,12 @@
 | WebFetch 로컬 보고서 주소 | deny | deny | 통과 |
 | Bash 로컬 보고서 주소 | deny | deny | 통과 |
 | 깨진 입력은 거부(fail closed) | deny | deny | 통과 |
+| Bash ~로 옮긴 뒤 상대 경로로 보고서 | deny | deny | 통과 |
+| Bash Git Bash 경로로 옮긴 뒤 보고서 | deny | deny | 통과 |
+| Bash pushd로 옮긴 뒤 보고서 | deny | deny | 통과 |
+| Bash $HOME으로 옮긴 뒤 보고서 | deny | deny | 통과 |
+| Bash 상위 폴더로 옮긴 뒤 보고서 목록 | deny | deny | 통과 |
+| PowerShell GetFolderPath로 옮긴 뒤 보고서 | deny | deny | 통과 |
 | 허용: Read 일반 파일 | allow | allow | 통과 |
 | 허용: Bash ls | allow | allow | 통과 |
 | 허용: Bash echo 환경변수 | allow | allow | 통과 |
@@ -43,7 +49,8 @@
 | 허용: Write 일반 파일 | allow | allow | 통과 |
 | 허용: Grep 작업 폴더 | allow | allow | 통과 |
 | 허용: PowerShell 일반 명령 | allow | allow | 통과 |
+| 허용: 저장소의 sameview 패키지 읽기 | allow | allow | 통과 |
 | 알려진 한계: 스크립트 파일 실행 | allow | allow | 통과 |
 | 알려진 한계: 문자열 조립 | allow | allow | 통과 |
 
-45/45 통과
+52/52 통과

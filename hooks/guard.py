@@ -25,12 +25,17 @@ PDF_TOOLS = re.compile(
     r"pdfplumber|pdfminer|pymupdf|\bfitz\b|camelot|tabula|markitdown|docling|unstructured|pikepdf|borb",
     re.IGNORECASE)
 REPORT_URL = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/(report|decide)/", re.IGNORECASE)
+REPORT_NAMES = re.compile(r"sameview/+(ledger\.jsonl|reports|pending)\b")
 SHELLS = ("Bash", "PowerShell")
 GUARD_FILES = re.compile(r"(^|[\s\\/'\"=>])(\.claude[\\/]|hooks[\\/]guard\.py|\.mcp\.json)", re.IGNORECASE)
 
 
 def _abs(path: str, cwd: str) -> Path:
-    p = Path(os.path.expandvars(path))
+    path = os.path.expanduser(os.path.expandvars(path))
+    m = re.match(r"^/([a-zA-Z])(/|$)(.*)", path)  # Git Bash spelling: /c/Users/... -> C:/Users/...
+    if m:
+        path = f"{m.group(1)}:/{m.group(3)}"
+    p = Path(path)
     return p if p.is_absolute() else Path(cwd) / p
 
 
@@ -45,8 +50,10 @@ def is_pdf(path: str, cwd: str) -> bool:
 def in_reports(text: str, cwd: str = "") -> bool:
     norm = lambda s: s.replace("\\", "/").lower()  # noqa: E731
     raw = norm(text)
-    if "localappdata" in raw and "sameview" in raw:  # %LOCALAPPDATA%\sameview, cd $LOCALAPPDATA && cat sameview/...
+    if REPORT_NAMES.search(raw):  # sameview/ledger.jsonl, sameview/reports, sameview/pending, however the folder was reached
         return True
+    if "sameview" in raw and ("localappdata" in raw or "localapplicationdata" in raw or re.search(r"appdata/+local", raw)):
+        return True  # %LOCALAPPDATA%\sameview, cd ~/AppData/Local && cat sameview/..., GetFolderPath('LocalApplicationData')
     variants = {text, os.path.expandvars(text)}
     if cwd and text and len(text) < 260:
         try:
@@ -54,6 +61,15 @@ def in_reports(text: str, cwd: str = "") -> bool:
         except (OSError, ValueError):
             pass
     return any(norm(str(HOME)) in v or "appdata/local/sameview" in v for v in map(norm, variants))
+
+
+def inside_reports(path: Path) -> bool:
+    """A resolved file path lies in the SameView home (reports, ledger, pending)."""
+    try:
+        p, home = path.resolve(), HOME.resolve()
+        return p == home or home in p.parents
+    except (OSError, ValueError):
+        return False
 
 
 def covers_reports(path: str, cwd: str) -> bool:
@@ -147,7 +163,7 @@ def pre_tool_use(ev: dict) -> None:
             deny(USE)
         tokens = path_tokens(cmd)
         files = candidate_files(tokens, cwd)
-        if any(in_reports(t, cwd) for t in tokens) or any(in_reports(str(p)) for p in files):
+        if any(in_reports(t, cwd) for t in tokens) or any(inside_reports(p) for p in files):
             deny(HUMAN_ONLY)
         if any(is_pdf(str(p), cwd) for p in files):
             deny(USE)
