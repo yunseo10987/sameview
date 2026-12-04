@@ -30,9 +30,30 @@ def is_pdf(path: str, cwd: str) -> bool:
         return False
 
 
-def in_reports(text: str) -> bool:
+def in_reports(text: str, cwd: str = "") -> bool:
     norm = lambda s: s.replace("\\", "/").lower()  # noqa: E731
-    return norm(str(HOME)) in norm(text) or "appdata/local/sameview" in norm(text)
+    raw = norm(text)
+    if "localappdata" in raw and "/sameview" in raw:  # %LOCALAPPDATA%/sameview, $LOCALAPPDATA/sameview
+        return True
+    variants = {text, os.path.expandvars(text)}
+    if cwd and text and len(text) < 260:
+        try:
+            variants.add(str((Path(cwd) / os.path.expandvars(text)).resolve()))
+        except (OSError, ValueError):
+            pass
+    return any(norm(str(HOME)) in v or "appdata/local/sameview" in v for v in map(norm, variants))
+
+
+def path_tokens(cmd: str) -> set[str]:
+    """Every string in a shell command that could name a file: shell words in both
+    POSIX and Windows splitting, plus path-like runs inside quoted code."""
+    toks = set(re.findall(r"[^\s'\"`;|&<>(),=]+", cmd))
+    for posix in (True, False):
+        try:
+            toks.update(t.strip("'\"") for t in shlex.split(cmd, posix=posix))
+        except ValueError:
+            pass
+    return {os.path.expandvars(t) for t in toks if 0 < len(t) < 260}
 
 
 def deny(reason: str) -> None:
@@ -64,13 +85,13 @@ def pre_tool_use(ev: dict) -> None:
     tool, inp, cwd = ev.get("tool_name", ""), ev.get("tool_input", {}), ev.get("cwd", os.getcwd())
     if tool == "Read":
         path = inp.get("file_path", "")
-        if in_reports(path):
+        if in_reports(path, cwd):
             deny("SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다.")
-        if is_pdf(path, cwd):
+        if is_pdf(os.path.expandvars(path), cwd):
             deny(USE)
     elif tool == "Grep":
         path = inp.get("path", "")
-        if in_reports(path) or (path and is_pdf(path, cwd)):
+        if in_reports(path, cwd) or (path and is_pdf(os.path.expandvars(path), cwd)):
             deny(USE)
     elif tool == "Bash":
         cmd = inp.get("command", "")
@@ -78,11 +99,10 @@ def pre_tool_use(ev: dict) -> None:
             deny("SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다.")
         if PDF_TOOLS.search(cmd):
             deny(USE)
-        try:
-            tokens = shlex.split(cmd, posix=True)
-        except ValueError:
-            tokens = cmd.split()
-        if any(is_pdf(t, cwd) for t in tokens if len(t) < 260):
+        tokens = path_tokens(cmd)
+        if any(in_reports(t, cwd) for t in tokens):
+            deny("SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다.")
+        if any(is_pdf(t, cwd) for t in tokens):
             deny(USE)
     elif tool == "WebFetch":
         if url_is_pdf(inp.get("url", "")):
@@ -93,7 +113,8 @@ def user_prompt_submit(ev: dict) -> None:
     cwd = ev.get("cwd", os.getcwd())
     for m in re.finditer(r'@("([^"]+)"|(\S+))', ev.get("prompt", "")):
         path = m.group(2) or m.group(3)
-        if path.lower().endswith(".pdf") or is_pdf(path, cwd):
+        bare = re.sub(r"[^A-Za-z0-9._/\\:~-]+$", "", path)  # drop trailing particles/punctuation: @a.pdf를, @a.pdf,
+        if re.search(r"\.pdf", path, re.IGNORECASE) or is_pdf(path, cwd) or (bare and is_pdf(bare, cwd)):
             print(json.dumps({"decision": "block", "reason": f"@-멘션으로 PDF를 넣을 수 없습니다: {path}. {USE}"},
                              ensure_ascii=False))
             sys.exit(0)

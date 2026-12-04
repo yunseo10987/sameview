@@ -1,4 +1,5 @@
 """Unit test for hooks/guard.py: feed synthetic hook events, expect deny/allow.
+Web cases use a local HTTP server, so the test runs offline.
 
 usage: python bench/test_guard.py <sample.pdf> <out.md>
 """
@@ -7,10 +8,38 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 GUARD = REPO / "hooks" / "guard.py"
+
+
+def serve(pdf: bytes) -> str:
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _reply(self, body: bool):
+            routes = {"/paper.pdf": ("application/pdf", pdf), "/download?id=7": ("application/pdf", pdf),
+                      "/blob/7": ("application/octet-stream", pdf), "/page": ("text/html", b"<p>hello</p>")}
+            ctype, data = routes.get(self.path, ("text/plain", b"not found"))
+            self.send_response(200 if self.path in routes else 404)
+            self.send_header("Content-Type", ctype)
+            self.end_headers()
+            if body:
+                self.wfile.write(data)
+
+        def do_HEAD(self):
+            self._reply(False)
+
+        def do_GET(self):
+            self._reply(True)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{srv.server_address[1]}"
 
 
 def call(event: dict, cwd: Path) -> str:
@@ -26,28 +55,39 @@ def call(event: dict, cwd: Path) -> str:
 
 def main(sample: str, out: str) -> None:
     cwd = Path(tempfile.mkdtemp())
+    (cwd / "docs").mkdir()
     shutil.copy(sample, cwd / "spec.pdf")
     shutil.copy(sample, cwd / "notes.txt")          # a PDF with a non-PDF name
+    shutil.copy(sample, cwd / "docs" / "notes.txt")
     (cwd / "readme.txt").write_text("plain text", encoding="utf-8")
+    base = serve(Path(sample).read_bytes())
     reports = Path.home() / "AppData" / "Local" / "sameview" / "reports" / "x" / "index.html"
     pre = lambda tool, inp: {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": inp}  # noqa: E731
+    prompt = lambda text: {"hook_event_name": "UserPromptSubmit", "prompt": text}  # noqa: E731
     cases = [
         ("Read PDF", pre("Read", {"file_path": str(cwd / "spec.pdf")}), "deny"),
         ("Read 확장자 바꾼 PDF", pre("Read", {"file_path": "notes.txt"}), "deny"),
-        ("@-멘션 PDF", {"hook_event_name": "UserPromptSubmit", "prompt": "@spec.pdf 요약해줘"}, "deny"),
-        ("@-멘션 확장자 바꾼 PDF", {"hook_event_name": "UserPromptSubmit", "prompt": "@notes.txt 요약해줘"}, "deny"),
-        ("WebFetch .pdf 주소", pre("WebFetch", {"url": "https://raw.githubusercontent.com/SD957/Split-View-PDF/main/corpus_a/pdfs/EG_004_canary.pdf", "prompt": "x"}), "deny"),
-        ("WebFetch .pdf 없는 PDF 주소", pre("WebFetch", {"url": "https://export.arxiv.org/pdf/1706.03762v7", "prompt": "x"}), "deny"),
+        ("@-멘션 PDF", prompt("@spec.pdf 요약해줘"), "deny"),
+        ("@-멘션 조사 붙은 PDF", prompt("@spec.pdf를 요약해줘"), "deny"),
+        ("@-멘션 확장자 바꾼 PDF", prompt("@notes.txt, 요약해줘"), "deny"),
+        ("WebFetch .pdf 주소", pre("WebFetch", {"url": f"{base}/paper.pdf", "prompt": "x"}), "deny"),
+        ("WebFetch .pdf 없는 주소 (Content-Type)", pre("WebFetch", {"url": f"{base}/download?id=7", "prompt": "x"}), "deny"),
+        ("WebFetch .pdf 없는 주소 (앞부분 %PDF)", pre("WebFetch", {"url": f"{base}/blob/7", "prompt": "x"}), "deny"),
         ("Bash pdftotext", pre("Bash", {"command": "pdftotext spec.pdf -"}), "deny"),
         ("Bash Python 라이브러리", pre("Bash", {"command": "python -c \"import pypdf;print(pypdf.PdfReader('notes.txt').pages[0].extract_text())\""}), "deny"),
         ("Bash cat 확장자 바꾼 PDF", pre("Bash", {"command": "cat notes.txt"}), "deny"),
+        ("Bash 백슬래시 경로", pre("Bash", {"command": "type docs\\notes.txt"}), "deny"),
+        ("Bash 따옴표 속 경로", pre("Bash", {"command": "python -c \"print(open('docs/notes.txt','rb').read())\""}), "deny"),
         ("Read 보고서 폴더", pre("Read", {"file_path": str(reports)}), "deny"),
         ("Bash 보고서 폴더", pre("Bash", {"command": f"type {reports}"}), "deny"),
+        ("Bash 보고서 폴더 (환경변수)", pre("Bash", {"command": "cat \"$LOCALAPPDATA/sameview/ledger.jsonl\""}), "deny"),
+        ("Bash 보고서 폴더 (%변수%)", pre("Bash", {"command": "type %LOCALAPPDATA%\\sameview\\ledger.jsonl"}), "deny"),
         ("Grep PDF", pre("Grep", {"pattern": "CANARY", "path": "spec.pdf"}), "deny"),
         ("허용: Read 일반 파일", pre("Read", {"file_path": "readme.txt"}), "allow"),
         ("허용: Bash ls", pre("Bash", {"command": "ls -la"}), "allow"),
-        ("허용: WebFetch HTML", pre("WebFetch", {"url": "https://example.com/", "prompt": "x"}), "allow"),
-        ("허용: 일반 프롬프트", {"hook_event_name": "UserPromptSubmit", "prompt": "@readme.txt 요약해줘"}, "allow"),
+        ("허용: Bash echo 환경변수", pre("Bash", {"command": "echo %LOCALAPPDATA%"}), "allow"),
+        ("허용: WebFetch HTML", pre("WebFetch", {"url": f"{base}/page", "prompt": "x"}), "allow"),
+        ("허용: 일반 멘션", prompt("@readme.txt 요약해줘"), "allow"),
         ("알려진 한계: 스크립트 파일 실행", pre("Bash", {"command": "python extract.py"}), "allow"),
     ]
     rows, fails = ["| 시험 | 기대 | 결과 | 판정 |", "|---|---|---|---|"], 0

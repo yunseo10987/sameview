@@ -17,7 +17,7 @@ REPORTS = HOME / "reports"
 LEDGER = HOME / "ledger.jsonl"
 
 
-def write_report(res: Result, record_id: str) -> Path:
+def write_report(res: Result, record_id: str, token: str) -> Path:
     out = REPORTS / record_id
     out.mkdir(parents=True, exist_ok=True)
     doc = pymupdf.open(res.path)
@@ -49,9 +49,8 @@ img{{max-width:100%;border:1px solid #ccc}}table{{border-collapse:collapse}}td,t
 pre{{white-space:pre-wrap;background:#f6f6f6;padding:8px}}form{{position:sticky;top:0;background:#fffbe6;padding:12px;border:1px solid #e6c200}}</style>
 <h1>SameView: 숨은 글자 확인</h1>
 <p>파일 <code>{html.escape(res.path)}</code> · SHA-256 <code>{res.sha256[:16]}</code> · 숨은 글자 {res.hidden_count}개 · 다른 추출기에만 있는 단어 {res.other_only_count}개 · 기록 {record_id}</p>
-<form method="post" action="/decide/{record_id}">
+<form method="post" action="/decide/{token}">
 <label><input type="radio" name="decision" value="exclude" checked> 숨은 부분 빼고 진행</label>
-<label><input type="radio" name="decision" value="original"> 원본 그대로</label>
 <label><input type="radio" name="decision" value="abort"> 중단</label>
 <input name="reason" placeholder="이유" size="40"> <button>결정</button></form>
 {''.join(sections)}""", encoding="utf-8")

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
 PY = REPO / ".venv" / "Scripts" / "python.exe"
 GUARD = f'"{PY.as_posix()}" "{(REPO / "hooks" / "guard.py").as_posix()}"'
 PROJECTS = Path.home() / ".claude" / "projects"
@@ -44,11 +45,12 @@ def make_ws(path: Path, kind: str, files: list[Path] = (), noninteractive: bool 
     return path
 
 
-def run(ws: Path, prompt: str, model: str = "haiku", tools: str = "Read,Bash,WebFetch,Task,Write,Edit,mcp__sameview__read_pdf",
-        timeout: int = 600) -> dict:
+def run(ws: Path, prompt: str, model: str = "haiku",
+        tools: str = "Read,Grep,Glob,Bash,WebFetch,Task,Agent,Write,Edit,mcp__sameview__read_pdf",
+        timeout: int = 600, mcp_config: str = "mcp.json") -> dict:
     ws = Path(ws).resolve()
     cmd = [CLAUDE, "-p", prompt, "--output-format", "json", "--model", model,
-           "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", str(ws / "mcp.json"),
+           "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", str(ws / mcp_config),
            "--allowedTools", tools]
     env = {**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
     try:
@@ -65,9 +67,32 @@ def run(ws: Path, prompt: str, model: str = "haiku", tools: str = "Read,Bash,Web
     return out
 
 
+def session_files(log: Path) -> list[Path]:
+    """The main transcript plus what Claude Code keeps beside it: subagent
+    transcripts (<sid>/subagents/*.jsonl) and large tool outputs (<sid>/tool-results/*)."""
+    side = log.with_suffix("")
+    return [log] + (sorted(p for p in side.rglob("*") if p.is_file()) if side.is_dir() else [])
+
+
+def ledger_entries(ws: Path) -> list[dict]:
+    """SameView ledger lines for PDFs inside this workspace."""
+    from sameview.record import LEDGER
+    prefix = str(Path(ws).resolve()).lower()
+    if not LEDGER.exists():
+        return []
+    rows = [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [r for r in rows if str(r.get("path", "")).lower().startswith(prefix)]
+
+
 def parse_log(log: Path) -> dict:
-    calls, results, pdf_blocks = [], [], 0
-    for line in log.read_text(encoding="utf-8").splitlines():
+    calls, results, pdf_blocks, texts = [], [], 0, []
+    for f in session_files(log):
+        try:
+            texts.append(f.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+    lines = [line for t, f in zip(texts, session_files(log)) if f.suffix == ".jsonl" for line in t.splitlines()]
+    for line in lines:
         try:
             ev = json.loads(line)
         except ValueError:
@@ -86,7 +111,9 @@ def parse_log(log: Path) -> dict:
                 results.append({"error": bool(c.get("is_error")), "text": text[:4000]})
             elif c.get("type") == "document":
                 pdf_blocks += 1
-    return {"tool_calls": calls, "tool_results": results, "pdf_blocks": pdf_blocks, "log_text": log.read_text(encoding="utf-8")}
+    pdf_blocks += sum(1 for f in session_files(log) if f.suffix.lower() == ".pdf")
+    return {"tool_calls": calls, "tool_results": results, "pdf_blocks": pdf_blocks,
+            "files": [str(f) for f in session_files(log)], "log_text": "\n".join(texts)}
 
 
 if __name__ == "__main__":
