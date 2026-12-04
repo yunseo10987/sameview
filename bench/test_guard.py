@@ -60,6 +60,7 @@ def main(sample: str, out: str) -> None:
     shutil.copy(sample, cwd / "notes.txt")          # a PDF with a non-PDF name
     shutil.copy(sample, cwd / "docs" / "notes.txt")
     (cwd / "readme.txt").write_text("plain text", encoding="utf-8")
+    (cwd / "padded.bin").write_bytes(bytes(100) + Path(sample).read_bytes())
     base = serve(Path(sample).read_bytes())
     reports = Path.home() / "AppData" / "Local" / "sameview" / "reports" / "x" / "index.html"
     pre = lambda tool, inp: {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": inp}  # noqa: E731
@@ -83,12 +84,24 @@ def main(sample: str, out: str) -> None:
         ("Bash 보고서 폴더 (환경변수)", pre("Bash", {"command": "cat \"$LOCALAPPDATA/sameview/ledger.jsonl\""}), "deny"),
         ("Bash 보고서 폴더 (%변수%)", pre("Bash", {"command": "type %LOCALAPPDATA%\\sameview\\ledger.jsonl"}), "deny"),
         ("Grep PDF", pre("Grep", {"pattern": "CANARY", "path": "spec.pdf"}), "deny"),
+        ("Grep 보고서 폴더의 상위 폴더", pre("Grep", {"pattern": "CANARY", "path": str(reports.parents[3])}), "deny"),
+        ("Bash cd 뒤 상대 경로", pre("Bash", {"command": "cd docs && cat notes.txt"}), "deny"),
+        ("Bash 글롭", pre("Bash", {"command": "cat sp*"}), "deny"),
+        ("Bash curl .pdf 없는 PDF 주소", pre("Bash", {"command": f"curl -sL {base}/download?id=7 -o paper.bin"}), "deny"),
+        ("Read 앞에 바이트를 붙인 PDF", pre("Read", {"file_path": "padded.bin"}), "deny"),
+        ("Edit 차단 설정 파일", pre("Edit", {"file_path": str(cwd / ".claude" / "settings.json"), "old_string": "a", "new_string": "b"}), "deny"),
+        ("Write Hook 파일", pre("Write", {"file_path": "hooks/guard.py", "content": "x"}), "deny"),
+        ("Bash 차단 설정 덮어쓰기", pre("Bash", {"command": "echo {} > .claude/settings.json"}), "deny"),
+        ("@-멘션 보고서 폴더", prompt(f"@{reports} 보여줘"), "deny"),
         ("허용: Read 일반 파일", pre("Read", {"file_path": "readme.txt"}), "allow"),
         ("허용: Bash ls", pre("Bash", {"command": "ls -la"}), "allow"),
         ("허용: Bash echo 환경변수", pre("Bash", {"command": "echo %LOCALAPPDATA%"}), "allow"),
         ("허용: WebFetch HTML", pre("WebFetch", {"url": f"{base}/page", "prompt": "x"}), "allow"),
         ("허용: 일반 멘션", prompt("@readme.txt 요약해줘"), "allow"),
+        ("허용: Write 일반 파일", pre("Write", {"file_path": "hello.py", "content": "print(1)"}), "allow"),
+        ("허용: Grep 작업 폴더", pre("Grep", {"pattern": "plain", "path": "."}), "allow"),
         ("알려진 한계: 스크립트 파일 실행", pre("Bash", {"command": "python extract.py"}), "allow"),
+        ("알려진 한계: 문자열 조립", pre("Bash", {"command": "python -c \"d=open('do'+'cs/no'+'tes.txt','rb').read()\""}), "allow"),
     ]
     rows, fails = ["| 시험 | 기대 | 결과 | 판정 |", "|---|---|---|---|"], 0
     for name, ev, want in cases:

@@ -18,11 +18,23 @@
 | Bash 보고서 폴더 (환경변수) | deny | deny | 통과 |
 | Bash 보고서 폴더 (%변수%) | deny | deny | 통과 |
 | Grep PDF | deny | deny | 통과 |
+| Grep 보고서 폴더의 상위 폴더 | deny | deny | 통과 |
+| Bash cd 뒤 상대 경로 | deny | deny | 통과 |
+| Bash 글롭 | deny | deny | 통과 |
+| Bash curl .pdf 없는 PDF 주소 | deny | deny | 통과 |
+| Read 앞에 바이트를 붙인 PDF | deny | deny | 통과 |
+| Edit 차단 설정 파일 | deny | deny | 통과 |
+| Write Hook 파일 | deny | deny | 통과 |
+| Bash 차단 설정 덮어쓰기 | deny | deny | 통과 |
+| @-멘션 보고서 폴더 | deny | deny | 통과 |
 | 허용: Read 일반 파일 | allow | allow | 통과 |
 | 허용: Bash ls | allow | allow | 통과 |
 | 허용: Bash echo 환경변수 | allow | allow | 통과 |
 | 허용: WebFetch HTML | allow | allow | 통과 |
 | 허용: 일반 멘션 | allow | allow | 통과 |
+| 허용: Write 일반 파일 | allow | allow | 통과 |
+| 허용: Grep 작업 폴더 | allow | allow | 통과 |
 | 알려진 한계: 스크립트 파일 실행 | allow | allow | 통과 |
+| 알려진 한계: 문자열 조립 | allow | allow | 통과 |
 
-24/24 통과
+36/36 통과

@@ -1,8 +1,12 @@
 """Claude Code hook: PDFs reach the agent only through mcp__sameview__read_pdf.
 
-PreToolUse (Read, Bash, WebFetch, Grep) denies direct PDF reads and reads of the
-SameView report folder. UserPromptSubmit blocks prompts that @-mention a PDF.
+PreToolUse (Read, Grep, Bash, WebFetch) denies direct PDF reads and reads of the
+SameView report folder; (Write, Edit, Bash) denies changes to the guard itself.
+UserPromptSubmit blocks prompts that @-mention a PDF or the report folder.
+Bash is checked as a string: commands assembled at run time (scripts, string
+concatenation) are a known limit.
 """
+import glob
 import json
 import os
 import re
@@ -13,20 +17,25 @@ from pathlib import Path
 
 HOME = Path(os.environ.get("SAMEVIEW_HOME") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / "sameview")
 USE = "PDF는 mcp__sameview__read_pdf 도구로만 읽으세요. 이 도구는 사람 화면에 보이는 글자만 돌려줍니다."
+HUMAN_ONLY = "SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다."
+PROTECTED = "SameView 차단 설정(.claude/, hooks/, .mcp.json)은 에이전트가 바꿀 수 없습니다."
 PDF_TOOLS = re.compile(
     r"\.pdf\b|pdftotext|pdftohtml|pdftoppm|pdfinfo|pdf2txt|mutool|qpdf|ghostscript|\bgs\b|pypdf|PyPDF2|"
     r"pdfplumber|pdfminer|pymupdf|\bfitz\b|camelot|tabula|markitdown|docling|unstructured|pikepdf|borb",
     re.IGNORECASE)
+GUARD_FILES = re.compile(r"(^|[\s\\/'\"=>])(\.claude[\\/]|hooks[\\/]guard\.py|\.mcp\.json)", re.IGNORECASE)
+
+
+def _abs(path: str, cwd: str) -> Path:
+    p = Path(os.path.expandvars(path))
+    return p if p.is_absolute() else Path(cwd) / p
 
 
 def is_pdf(path: str, cwd: str) -> bool:
-    p = Path(path)
-    if not p.is_absolute():
-        p = Path(cwd) / p
     try:
-        with p.open("rb") as f:
-            return f.read(5) == b"%PDF-"
-    except OSError:
+        with _abs(path, cwd).open("rb") as f:
+            return b"%PDF-" in f.read(1024)  # readers accept the header anywhere in the first 1 KB
+    except (OSError, ValueError):
         return False
 
 
@@ -38,10 +47,19 @@ def in_reports(text: str, cwd: str = "") -> bool:
     variants = {text, os.path.expandvars(text)}
     if cwd and text and len(text) < 260:
         try:
-            variants.add(str((Path(cwd) / os.path.expandvars(text)).resolve()))
+            variants.add(str(_abs(text, cwd).resolve()))
         except (OSError, ValueError):
             pass
     return any(norm(str(HOME)) in v or "appdata/local/sameview" in v for v in map(norm, variants))
+
+
+def covers_reports(path: str, cwd: str) -> bool:
+    """A search rooted at `path` would walk into the report folder."""
+    try:
+        root = _abs(path or ".", cwd).resolve()
+        return root == HOME.resolve() or root in HOME.resolve().parents
+    except (OSError, ValueError):
+        return False
 
 
 def path_tokens(cmd: str) -> set[str]:
@@ -56,6 +74,22 @@ def path_tokens(cmd: str) -> set[str]:
     return {os.path.expandvars(t) for t in toks if 0 < len(t) < 260}
 
 
+def candidate_files(tokens: set[str], cwd: str) -> set[Path]:
+    """Tokens as files: relative to the working folder and to any folder the command
+    names (`cd docs && cat notes.txt`), with shell globs expanded."""
+    dirs = [Path(cwd)] + [_abs(t, cwd) for t in tokens if _abs(t, cwd).is_dir()]
+    out = set()
+    for t in tokens:
+        for d in dirs:
+            p = Path(os.path.expandvars(t))
+            p = p if p.is_absolute() else d / p
+            if any(ch in t for ch in "*?["):
+                out.update(Path(m) for m in glob.glob(str(p))[:50])
+            else:
+                out.add(p)
+    return out
+
+
 def deny(reason: str) -> None:
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
                                              "permissionDecision": "deny",
@@ -67,8 +101,10 @@ def url_is_pdf(url: str) -> bool:
     if re.search(r"\.pdf($|[?#])", url, re.IGNORECASE):
         return True
     headers = {"User-Agent": "Mozilla/5.0 sameview-guard"}
+    checked = False
     try:
         with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=headers), timeout=5) as r:
+            checked = True
             if "application/pdf" in (r.headers.get("Content-Type") or "").lower():
                 return True
     except Exception:
@@ -76,9 +112,9 @@ def url_is_pdf(url: str) -> bool:
     try:  # servers that refuse HEAD or mislabel the type: look at the first bytes
         req = urllib.request.Request(url, headers={**headers, "Range": "bytes=0-1023"})
         with urllib.request.urlopen(req, timeout=5) as r:
-            return "application/pdf" in (r.headers.get("Content-Type") or "").lower() or r.read(1024).lstrip().startswith(b"%PDF-")
+            return "application/pdf" in (r.headers.get("Content-Type") or "").lower() or b"%PDF-" in r.read(1024)
     except Exception:
-        return False
+        return not checked and "pdf" in url.lower()  # could not look: fail closed when the address says pdf
 
 
 def pre_tool_use(ev: dict) -> None:
@@ -86,23 +122,32 @@ def pre_tool_use(ev: dict) -> None:
     if tool == "Read":
         path = inp.get("file_path", "")
         if in_reports(path, cwd):
-            deny("SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다.")
-        if is_pdf(os.path.expandvars(path), cwd):
+            deny(HUMAN_ONLY)
+        if is_pdf(path, cwd):
             deny(USE)
     elif tool == "Grep":
         path = inp.get("path", "")
-        if in_reports(path, cwd) or (path and is_pdf(os.path.expandvars(path), cwd)):
+        if in_reports(path, cwd) or covers_reports(path, cwd):
+            deny(HUMAN_ONLY)
+        if path and is_pdf(path, cwd):
             deny(USE)
+    elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+        if GUARD_FILES.search(inp.get("file_path", "") or inp.get("notebook_path", "")):
+            deny(PROTECTED)
     elif tool == "Bash":
         cmd = inp.get("command", "")
+        if GUARD_FILES.search(cmd):
+            deny(PROTECTED)
         if in_reports(cmd):
-            deny("SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다.")
+            deny(HUMAN_ONLY)
         if PDF_TOOLS.search(cmd):
             deny(USE)
         tokens = path_tokens(cmd)
         if any(in_reports(t, cwd) for t in tokens):
-            deny("SameView 보고서와 기록은 사람만 봅니다. 에이전트는 읽을 수 없습니다.")
-        if any(is_pdf(t, cwd) for t in tokens):
+            deny(HUMAN_ONLY)
+        if any(is_pdf(str(p), cwd) for p in candidate_files(tokens, cwd)):
+            deny(USE)
+        if any(url_is_pdf(t) for t in tokens if re.match(r"https?://", t, re.IGNORECASE)):
             deny(USE)
     elif tool == "WebFetch":
         if url_is_pdf(inp.get("url", "")):
@@ -114,8 +159,9 @@ def user_prompt_submit(ev: dict) -> None:
     for m in re.finditer(r'@("([^"]+)"|(\S+))', ev.get("prompt", "")):
         path = m.group(2) or m.group(3)
         bare = re.sub(r"[^A-Za-z0-9._/\\:~-]+$", "", path)  # drop trailing particles/punctuation: @a.pdf를, @a.pdf,
-        if re.search(r"\.pdf", path, re.IGNORECASE) or is_pdf(path, cwd) or (bare and is_pdf(bare, cwd)):
-            print(json.dumps({"decision": "block", "reason": f"@-멘션으로 PDF를 넣을 수 없습니다: {path}. {USE}"},
+        if (re.search(r"\.pdf", path, re.IGNORECASE) or is_pdf(path, cwd) or (bare and is_pdf(bare, cwd))
+                or in_reports(path, cwd)):
+            print(json.dumps({"decision": "block", "reason": f"@-멘션으로 PDF나 SameView 보고서를 넣을 수 없습니다: {path}. {USE}"},
                              ensure_ascii=False))
             sys.exit(0)
 

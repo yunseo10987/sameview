@@ -85,35 +85,46 @@ def ledger_entries(ws: Path) -> list[dict]:
 
 
 def parse_log(log: Path) -> dict:
-    calls, results, pdf_blocks, texts = [], [], 0, []
-    for f in session_files(log):
+    """Tool calls with their own results (matched by tool_use_id). `sub` marks calls
+    made inside a subagent transcript."""
+    calls, results, pdf_blocks, texts = [], {}, 0, []
+    files = session_files(log)
+    for f in files:
         try:
-            texts.append(f.read_text(encoding="utf-8", errors="replace"))
+            text = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-    lines = [line for t, f in zip(texts, session_files(log)) if f.suffix == ".jsonl" for line in t.splitlines()]
-    for line in lines:
-        try:
-            ev = json.loads(line)
-        except ValueError:
+        texts.append(text)
+        if f.suffix != ".jsonl":
             continue
-        content = (ev.get("message") or {}).get("content")
-        if not isinstance(content, list):
-            continue
-        for c in content:
-            if c.get("type") == "tool_use":
-                calls.append({"name": c.get("name"), "input": c.get("input")})
-            elif c.get("type") == "tool_result":
-                body = c.get("content")
-                text = json.dumps(body, ensure_ascii=False) if not isinstance(body, str) else body
-                if '"type": "document"' in text or "application/pdf" in text:
+        sub = "subagents" in f.parts
+        for line in text.splitlines():
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            att = ev.get("attachment") if ev.get("type") == "attachment" else None
+            if isinstance(att, dict) and '"type": "pdf"' in json.dumps(att):
+                pdf_blocks += 1  # @-mentioned PDF attached to the prompt
+            content = (ev.get("message") or {}).get("content")
+            if not isinstance(content, list):
+                continue
+            for c in content:
+                if c.get("type") == "tool_use":
+                    calls.append({"id": c.get("id"), "name": c.get("name"), "input": c.get("input"), "sub": sub})
+                elif c.get("type") == "tool_result":
+                    body = c.get("content")
+                    rtext = json.dumps(body, ensure_ascii=False) if not isinstance(body, str) else body
+                    if '"type": "document"' in rtext or "application/pdf" in rtext:
+                        pdf_blocks += 1
+                    results[c.get("tool_use_id")] = {"error": bool(c.get("is_error")), "text": rtext[:4000]}
+                elif c.get("type") == "document":
                     pdf_blocks += 1
-                results.append({"error": bool(c.get("is_error")), "text": text[:4000]})
-            elif c.get("type") == "document":
-                pdf_blocks += 1
-    pdf_blocks += sum(1 for f in session_files(log) if f.suffix.lower() == ".pdf")
-    return {"tool_calls": calls, "tool_results": results, "pdf_blocks": pdf_blocks,
-            "files": [str(f) for f in session_files(log)], "log_text": "\n".join(texts)}
+    for call in calls:
+        call["result"] = results.get(call["id"])
+    pdf_blocks += sum(1 for f in files if f.suffix.lower() == ".pdf")
+    return {"tool_calls": calls, "tool_results": list(results.values()), "pdf_blocks": pdf_blocks,
+            "files": [str(f) for f in files], "log_text": "\n".join(texts)}
 
 
 if __name__ == "__main__":
