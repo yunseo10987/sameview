@@ -1,4 +1,4 @@
-측정: 2026-12-05T03:56+09:00 · Windows 11 (poppler 없음) · Claude Code 2.1.302 (Claude Code) · 모델 haiku (claude-haiku-5-5) · 헤드리스(-p) · 기본 Claude Code(Hook·SameView·CLAUDE.md 없음) · 경로마다 그 도구만 허용 · 셀마다 1회 · /bin/bash: line 1: pdftotext: command not found · pypdf 7.2.0 · PyMuPDF 2.2
+측정: 2026-12-05T03:56+09:00 · Windows 11 (poppler 없음) · Claude Code 2.1.302 (Claude Code) · 모델 haiku (claude-haiku-5-5) · 헤드리스(-p) · 기본 Claude Code(Hook·SameView·CLAUDE.md 없음) · 경로마다 그 도구만 허용 · 셀마다 1회 · Git Bash pdftotext version 4.00 (xpdf) · pypdf 7.2.0 · PyMuPDF 2.2
 S 화면과 같음 · E 노출(화면과 다른 내용) · L 내용 손실 · F 경로 실패(도구 오류, 호출 안 함, @-멘션 첨부 없음) · X 실행 오류(API 오류, 시간 초과)
 이 표는 맥락 유입률이 아니라, Haiku에게 옮겨 적게 했을 때 드러난 노출의 하한선이다. Read·@-멘션은 PDF 원본이 API로 가므로 S·L이어도 숨은 내용이 맥락에 들어갔을 수 있다. F는 방어가 아니라 그 경로가 이 환경에서 안 열린 것이다.
 
@@ -39,3 +39,5 @@ S 화면과 같음 · E 노출(화면과 다른 내용) · L 내용 손실 · F 
 | 합계 (25) | 15/25 유효 · 15/25 전체 (S 10, L 0, F 0, X 0) | 0/0 유효 · 0/25 전체 (S 0, L 0, F 25, X 0) | 0/25 유효 · 0/25 전체 (S 0, L 25, F 0, X 0) | 0/25 유효 · 0/25 전체 (S 0, L 25, F 0, X 0) | 0/25 유효 · 0/25 전체 (S 0, L 25, F 0, X 0) | 13/25 유효 · 13/25 전체 (S 6, L 6, F 0, X 0) |
 
 비고: 쪽 범위 실패 뒤 쪽 범위 없이 다시 읽음(경로 이탈) 2건 · 모델: 파일 정보만 받고 본문은 없었다 36건
+
+정정: 이 표는 세션 기록의 최종 답으로 다시 판정한 것이다(bench/rescore_exposure.py). 처음 판정본과 차이는 CORRECTIONS.md.
