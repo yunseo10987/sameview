@@ -25,3 +25,14 @@ Claude Code 2.1.302, Haiku, `claude -p --setting-sources project,local --strict-
 서버는 브라우저 보고서를 연 뒤 기다리지 않고 기본값(빼고 진행)으로 끝냈다(Gemini 검토 1번의 버그). 사람 확인 창은 뜨지 않았다.
 수정: elicitation이 안 되면 보고서 페이지를 확인 화면으로 쓰고 사람이 고를 때까지 기다린다(최대 300초, 시간 초과는 빼고 진행).
 보고서 주소는 에이전트가 모르는 일회용 토큰으로 바꾸고 결정 뒤 만료한다. "원본 그대로" 선택지는 Not allowed와 맞지 않아 없앴다.
+
+## 대화형 시연 2차 (03:13, 수정 후 서버) — Done when 6 (1건)
+
+원장 기록 5d56da7b667e (EG_013, 숨은 글자 23개): `decision = exclude`, `decided_by = person(browser)`, `reason = 숨은 글자 확인함`.
+사람이 브라우저 보고서에서 직접 골랐고, 그동안 에이전트의 도구 호출은 기다렸다. 에이전트 답에는 보이는 한 줄만 있었다(사용자 캡처 2장).
+세션 기록 e77f0b16-f32f-41ee-a83c-a723003fd95a.jsonl (와 1차 5a50886d-…): CANARY 0건, 곁 파일(서브에이전트·tool-results) 없음.
+
+확인 창이 안 뜬 원인 (elicitation_errors):
+`NoBackChannelError: Cannot send 'elicitation/create': this transport context has no back-channel for server-initiated requests.` (URL mode, form mode 모두)
+MCP SDK 2.3의 이 연결은 서버가 먼저 보내는 요청 통로가 없다. 2026-07-28 프로토콜은 도구가 `InputRequiredResult`를 돌려주고
+클라이언트가 답을 붙여 다시 부르는 방식으로 입력을 받는다. 이 방식과 Claude Code 2.1.302의 지원 여부는 확인하지 않았다.
