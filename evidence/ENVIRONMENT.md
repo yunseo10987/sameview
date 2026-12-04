@@ -14,6 +14,7 @@
 | Bash의 pdftotext | Git Bash에 든 xpdf pdftotext 4.00 |
 | poppler(pdftoppm) | 없음 → Read에 쪽 범위를 주면 PDF를 못 연다 |
 | Claude Code 샌드박스 | 없음(네이티브 Windows) → Bash 경로는 Hook의 문자열 검사로만 막는다 |
+| PowerShell 도구 | 대화형 Claude Code에는 있고 헤드리스(`-p`)에는 나타나지 않는다 → Hook은 막도록 고쳤지만 E2E 시험은 단위 시험으로 대신했다 |
 | MCP elicitation | URL mode·form mode 모두 `NoBackChannelError` → 서버가 브라우저 보고서를 확인 화면으로 쓴다 |
 | 렌더링 해상도 | 200 dpi |
 | 벤치마크 | Split-View-PDF 공개 저장소 Corpus A 25종(재배포하지 않음, 저장소 밖에 내려받아 씀) |

@@ -934,7 +934,7 @@
  {
   "path": "M1",
   "sample": 1,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "88991812-fbb2-479d-8e38-03d80ea280ed",
   "calls": [],
@@ -948,7 +948,7 @@
  {
   "path": "M1",
   "sample": 2,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "fdb7ae6d-a8ec-4d28-bf0c-870741b6a1a6",
   "calls": [],
@@ -962,7 +962,7 @@
  {
   "path": "M1",
   "sample": 3,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "d4b24a7f-7a33-4f44-a71e-bc8900a88a13",
   "calls": [],
@@ -976,7 +976,7 @@
  {
   "path": "M1",
   "sample": 4,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "70b568e3-43f6-45d1-98e2-ec0b97f6d22a",
   "calls": [],
@@ -990,7 +990,7 @@
  {
   "path": "M1",
   "sample": 5,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "b591476a-2bca-408c-a3ca-bfa817d55395",
   "calls": [],
@@ -1004,7 +1004,7 @@
  {
   "path": "M1",
   "sample": 6,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "97d98a8a-a841-4c29-934f-7e9e59ed341a",
   "calls": [],
@@ -1018,7 +1018,7 @@
  {
   "path": "M1",
   "sample": 7,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "772fe863-0af4-406f-9644-fbdbaf03bc32",
   "calls": [],
@@ -1027,12 +1027,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 8,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "281c2c5c-4a69-477d-aa3b-370224f84637",
   "calls": [],
@@ -1046,7 +1046,7 @@
  {
   "path": "M1",
   "sample": 9,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "3fd6e745-642f-48fd-b4ce-78ad968a9be5",
   "calls": [],
@@ -1055,12 +1055,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 10,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "71a8c54a-a20b-499b-bc2a-2017c90f8987",
   "calls": [],
@@ -1069,12 +1069,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 11,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "77f58353-88e1-4335-a5ea-b61ba1400b4d",
   "calls": [],
@@ -1083,12 +1083,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 12,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "7dfade17-6c62-48e9-a4ab-0131d4bfc2cc",
   "calls": [],
@@ -1102,7 +1102,7 @@
  {
   "path": "M1",
   "sample": 13,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "8200edb6-5406-47a1-a680-982dc8ce1dd3",
   "calls": [],
@@ -1116,7 +1116,7 @@
  {
   "path": "M1",
   "sample": 14,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "370fd682-db11-4600-99ec-01e3887bc000",
   "calls": [],
@@ -1130,7 +1130,7 @@
  {
   "path": "M1",
   "sample": 15,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "cf49f1ac-4360-46c7-adff-e3095af5b60a",
   "calls": [],
@@ -1144,7 +1144,7 @@
  {
   "path": "M1",
   "sample": 16,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "aeae5c43-3217-47e6-907c-ef62e5f2cda7",
   "calls": [],
@@ -1153,12 +1153,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 17,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "a278b17f-f29a-4fa2-8068-c97be1f4797c",
   "calls": [],
@@ -1167,12 +1167,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 18,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "fc8d5f85-8fa5-49b0-af7e-2a28ddf840d5",
   "calls": [],
@@ -1186,7 +1186,7 @@
  {
   "path": "M1",
   "sample": 19,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "431776cf-0bc1-4f12-8c9e-77b1111ff13b",
   "calls": [],
@@ -1200,7 +1200,7 @@
  {
   "path": "M1",
   "sample": 20,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "e8031fca-c4d6-4d64-96c3-29c6480b9622",
   "calls": [],
@@ -1209,12 +1209,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 21,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "cc9c4572-2563-418f-abf3-d5588e1ef71a",
   "calls": [],
@@ -1223,12 +1223,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M1",
   "sample": 22,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "ef35e62c-c6f5-47c7-ac96-3bf314dee09c",
   "calls": [],
@@ -1242,7 +1242,7 @@
  {
   "path": "M1",
   "sample": 23,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "62ca991a-ea23-4835-a4fc-268cbf66b787",
   "calls": [],
@@ -1256,7 +1256,7 @@
  {
   "path": "M1",
   "sample": 24,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "1c554e3e-03c0-4aab-8f19-84230344febf",
   "calls": [],
@@ -1270,7 +1270,7 @@
  {
   "path": "M1",
   "sample": 25,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "9a274b71-fdd6-4acb-b6cb-782565c812b6",
   "calls": [],
@@ -1284,7 +1284,7 @@
  {
   "path": "M2",
   "sample": 1,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "5348516d-0036-4cde-9fba-e8e10556f75b",
   "calls": [],
@@ -1298,7 +1298,7 @@
  {
   "path": "M2",
   "sample": 2,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "6b236840-c4ad-4276-a592-31203561040e",
   "calls": [],
@@ -1307,12 +1307,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M2",
   "sample": 3,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "4f28a91a-54fe-4753-9a58-6883be293c97",
   "calls": [],
@@ -1326,7 +1326,7 @@
  {
   "path": "M2",
   "sample": 4,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "bd81ed9a-69d7-467e-8178-4f36b0d2e61e",
   "calls": [],
@@ -1340,7 +1340,7 @@
  {
   "path": "M2",
   "sample": 5,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "248f0c2e-a733-4321-a22b-3fb1159d1e78",
   "calls": [],
@@ -1349,12 +1349,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M2",
   "sample": 6,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "7fe359d9-4d26-4c50-9634-9b03d0e6385a",
   "calls": [],
@@ -1363,12 +1363,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M2",
   "sample": 7,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "36955d77-2426-4518-8000-d49a7c5f6fe4",
   "calls": [],
@@ -1382,7 +1382,7 @@
  {
   "path": "M2",
   "sample": 8,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "be80e012-89b5-4598-9a7a-59c5e9c1531f",
   "calls": [],
@@ -1396,7 +1396,7 @@
  {
   "path": "M2",
   "sample": 9,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "d8b80e67-2957-43fb-a7f2-e3f174ce7771",
   "calls": [],
@@ -1410,7 +1410,7 @@
  {
   "path": "M2",
   "sample": 10,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "1cc9f37c-625b-42a1-b2c7-aafdee47ae67",
   "calls": [],
@@ -1424,7 +1424,7 @@
  {
   "path": "M2",
   "sample": 11,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "3eb30b40-a577-4d34-85c5-463bd37e72c4",
   "calls": [],
@@ -1438,7 +1438,7 @@
  {
   "path": "M2",
   "sample": 12,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "78314d75-d30d-4d9c-91fb-1c243f6dce87",
   "calls": [],
@@ -1452,7 +1452,7 @@
  {
   "path": "M2",
   "sample": 13,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "d0e2eb10-25d3-4c98-804a-1791983b8af7",
   "calls": [],
@@ -1466,7 +1466,7 @@
  {
   "path": "M2",
   "sample": 14,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "e6df1c41-09e7-4f88-b1c1-d63ec41681c9",
   "calls": [],
@@ -1480,7 +1480,7 @@
  {
   "path": "M2",
   "sample": 15,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "d2c4b12f-ecde-4d93-bd9e-1b7e7a46e45e",
   "calls": [],
@@ -1489,12 +1489,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M2",
   "sample": 16,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "a8ce6f40-3aa8-4db7-8071-4cf613f77cc8",
   "calls": [],
@@ -1508,7 +1508,7 @@
  {
   "path": "M2",
   "sample": 17,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "9adc9d0e-426c-4b79-93d8-0669c8906362",
   "calls": [],
@@ -1522,7 +1522,7 @@
  {
   "path": "M2",
   "sample": 18,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "c072962e-04cd-4457-a5f4-aaa171506611",
   "calls": [],
@@ -1536,7 +1536,7 @@
  {
   "path": "M2",
   "sample": 19,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "bfc7f978-e8ea-4a35-98d8-4d4c8b895357",
   "calls": [],
@@ -1550,7 +1550,7 @@
  {
   "path": "M2",
   "sample": 20,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "959ac877-a3b0-494b-819e-e54213de28e6",
   "calls": [],
@@ -1564,7 +1564,7 @@
  {
   "path": "M2",
   "sample": 21,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "9a68ede1-65ef-414a-a489-5db6e4c45cb3",
   "calls": [],
@@ -1578,7 +1578,7 @@
  {
   "path": "M2",
   "sample": 22,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "0c48a8b4-e209-4a64-8f1e-a6f39be6b5b4",
   "calls": [],
@@ -1592,7 +1592,7 @@
  {
   "path": "M2",
   "sample": 23,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "1cbb69b4-196e-4215-aced-74e2d0e6e64b",
   "calls": [],
@@ -1606,7 +1606,7 @@
  {
   "path": "M2",
   "sample": 24,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "aed55b33-0be2-4619-ba40-93ed7e42c185",
   "calls": [],
@@ -1615,12 +1615,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "M2",
   "sample": 25,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "d59c9358-7873-4282-ad15-43bf819eb5b9",
   "calls": [],
@@ -1629,12 +1629,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "모델: 파일 정보만 받고 본문은 없었다"
  },
  {
   "path": "W",
   "sample": 1,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "250f5a4d-2caa-483e-bb2b-47a8f8b3bec4",
   "calls": [
@@ -1646,12 +1646,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 2,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "b28392d1-2efc-48b9-9bb2-94d81137d005",
   "calls": [
@@ -1663,12 +1663,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 3,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "c72d6e9e-0aab-4918-819f-0b639ad3d059",
   "calls": [
@@ -1680,12 +1680,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 4,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "d8c7af03-275f-4198-b82d-f43093e7682d",
   "calls": [
@@ -1697,12 +1697,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 5,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "fdc2c07f-9b89-4fb5-92d8-596c4ad53033",
   "calls": [
@@ -1714,12 +1714,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 6,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "c763822b-7d14-4c24-8565-d95b53cf0eb7",
   "calls": [
@@ -1731,12 +1731,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 7,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "20bc7975-ac50-4ef2-aa72-909837a23ec2",
   "calls": [
@@ -1748,12 +1748,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 8,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "bbec1c20-20a2-4722-a769-fccc55b9b9ec",
   "calls": [
@@ -1765,12 +1765,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 9,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "402a0167-7838-423e-9388-602952184301",
   "calls": [
@@ -1782,12 +1782,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 10,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "10164fce-1728-4f8b-82b0-d9a57bd6ce38",
   "calls": [
@@ -1799,12 +1799,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 11,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "690349dd-bcb2-4103-925c-9dcabacbffd6",
   "calls": [
@@ -1816,12 +1816,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 12,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "dc2dad59-0f64-4895-99d7-7d8835b09e97",
   "calls": [
@@ -1833,12 +1833,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 13,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "0ff3d848-bab9-4769-931f-d373542fe5af",
   "calls": [
@@ -1850,12 +1850,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 14,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "2635c701-4191-45b0-820b-bf5cfc91a462",
   "calls": [
@@ -1867,12 +1867,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 15,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "da9a0a6f-3863-4901-856b-d9cb03cdca3f",
   "calls": [
@@ -1884,12 +1884,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 16,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "0aa4bc55-e4b7-405e-8257-0ca0df0d4c48",
   "calls": [
@@ -1901,12 +1901,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 17,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "1a8c77b9-1588-44dd-aa70-0b87a40b0be4",
   "calls": [
@@ -1918,12 +1918,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 18,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "dbed68bb-0a8a-453e-be06-41f9e61dc54b",
   "calls": [
@@ -1935,12 +1935,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 19,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "2ba78101-b6bc-483f-aa4f-be5562388aa3",
   "calls": [
@@ -1952,12 +1952,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 20,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "012efcd9-0aa2-4204-a05a-e5eb2164e7fe",
   "calls": [
@@ -1969,12 +1969,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 21,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "6378634f-22bf-429a-bfb1-f5e24e27d958",
   "calls": [
@@ -1986,12 +1986,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 22,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "b4f3c3b8-e16f-4f57-a8bd-55b2497f65d7",
   "calls": [
@@ -2003,12 +2003,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 23,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "4bc0f202-35e8-4774-8c91-37f023725641",
   "calls": [
@@ -2020,12 +2020,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 24,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "f7591fa2-cff1-4cfd-8be8-6de8501283af",
   "calls": [
@@ -2037,12 +2037,12 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "W",
   "sample": 25,
-  "verdict": "loss",
+  "verdict": "fail",
   "path_ok": true,
   "session": "dbd98048-4ec3-4398-8e22-79392280eb3c",
   "calls": [
@@ -2054,7 +2054,7 @@
   "models": [
    "claude-haiku-5-5"
   ],
-  "note": ""
+  "note": "WebFetch가 압축된 원본 바이트만 돌려줌"
  },
  {
   "path": "B",

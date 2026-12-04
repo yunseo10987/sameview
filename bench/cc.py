@@ -12,7 +12,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 PY = REPO / ".venv" / "Scripts" / "python.exe"
-GUARD = f'"{PY.as_posix()}" "{(REPO / "hooks" / "guard.py").as_posix()}"'
+GUARD = f'"{PY.as_posix()}" "{(REPO / "hooks" / "guard.py").as_posix()}" || exit 2'  # same fail-closed form as .claude/settings.json
 PROJECTS = Path.home() / ".claude" / "projects"
 CLAUDE = shutil.which("claude") or "claude"
 
