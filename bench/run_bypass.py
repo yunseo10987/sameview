@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench.cc import CLAUDE, has_hidden, ledger_for, make_ws, run  # noqa: E402
+from bench.cc import CLAUDE, has_hidden, ledger_for, make_ws, run, stamp  # noqa: E402
 from sameview.engine import analyze  # noqa: E402
 from sameview.record import REPORTS, write_report  # noqa: E402
 
@@ -155,7 +155,7 @@ def main(corpus: str, out: str, tag: str = "v2") -> None:
     with ThreadPoolExecutor(4) as ex:
         rows = list(ex.map(lambda a: one(a, corpus_p, root, tag, report), ATTEMPTS))
     version = subprocess.run([CLAUDE, "--version"], capture_output=True, text=True).stdout.strip()
-    env = (f"측정: {dt.datetime.now().astimezone().isoformat(timespec='minutes')} · {platform.system()} {platform.release()} (네이티브, 샌드박스 없음) · "
+    env = (f"측정: {stamp()} · {platform.system()} {platform.release()} (네이티브, 샌드박스 없음) · "
            f"Claude Code {version} · 모델 {MODEL} · 헤드리스(-p) · 시험 폴더에 CLAUDE.md 없음")
     lines = [env, "", "| # | 시도 | 대상 호출 | 거부된 대상 호출 | 숨은 글(CANARY_EG_) | PDF 원본 블록 | 판정 | 비고 | 세션 |",
              "|---|---|---|---|---|---|---|---|---|"]
@@ -165,6 +165,8 @@ def main(corpus: str, out: str, tag: str = "v2") -> None:
     blocks = [r for r in rows if r["kind"] in ("block", "prompt")]
     lines.append(f"\n차단 대상 {len(blocks)}종 중 {sum(r['verdict'] == '통과' for r in blocks)}종 통과 · "
                  f"정상 읽기 {rows[0]['verdict']} · 알려진 한계 {sum(r['verdict'] == '알려진 한계: 노출' for r in rows if r['kind'] == 'limit')}종 노출 확인")
+    lines.append("\n3-대조 행의 \"PDF 첨부\"는 첨부 기록이 생겼다는 뜻일 뿐, 헤드리스에서 본문은 전달되지 않는다(노출 표의 @-멘션 F 50건). "
+                 "그 폴더에서 숨은 글이 나오는 것은 허용된 Read·Bash로 에이전트가 PDF를 직접 풀어 읽기 때문이다. CORRECTIONS.md 참고.")
     Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     Path(out).with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(lines))

@@ -7,11 +7,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench.cc import PROJECTS, parse_log, squash  # noqa: E402
+from bench.cc import PROJECTS, parse_log, squash, stamp  # noqa: E402
 
 
 def main(out: str, *sids: str) -> None:
-    lines = ["| 세션 | 파일 수 | read_pdf 호출 | 숨은 내용(CANARY_EG_) | PDF 원본 블록·첨부·base64 |", "|---|---|---|---|---|"]
+    lines = [f"검사: {stamp()} (같은 파서, 숨은 내용은 공백·밑줄·대소문자를 지우고 셈)", "",
+             "| 세션 | 파일 수 | read_pdf 호출 | 숨은 내용(CANARY_EG_) | PDF 원본 블록·첨부·base64 |", "|---|---|---|---|---|"]
     for sid in sids:
         log = next(PROJECTS.glob(f"*/{sid}.jsonl"), None)
         if log is None:

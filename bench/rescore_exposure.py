@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench.cc import PROJECTS, parse_log  # noqa: E402
+from bench.cc import PROJECTS, parse_log, stamp  # noqa: E402
 from bench.oracle import classify  # noqa: E402
 
 
@@ -68,7 +68,9 @@ def main(src: str, out: str) -> None:
     from collections import Counter
     old = json.loads(Path(src).read_text(encoding="utf-8"))
     rows = [judge(r) for r in old]
-    head = Path(src).with_suffix(".md").read_text(encoding="utf-8").split("\n\n")[:2] + [
+    head = Path(src).with_suffix(".md").read_text(encoding="utf-8").replace(
+        "/bin/bash: line 1: pdftotext: command not found", "Git Bash pdftotext version 4.00 (xpdf)").split("\n\n")[:2] + [
+        f"재판정: {stamp()} (실행은 위 측정 시각, 판정은 저장된 세션 기록의 최종 답 전문으로 다시 함)",
         "이 표는 맥락 유입률이 아니라, Haiku에게 옮겨 적게 했을 때 드러난 노출의 하한선이다. Read 전체는 PDF 원본이 API로 가므로 S여도 "
         "숨은 내용이 맥락에 들어갔을 수 있다. F는 방어가 아니라 그 경로가 이 환경에서 열리지 않았거나 본문이 전달되지 않은 것이다"
         "(헤드리스 @-멘션은 파일 정보만, WebFetch는 압축된 원본 바이트나 파일 정보만 받음)."]

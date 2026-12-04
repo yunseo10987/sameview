@@ -12,6 +12,7 @@ from pypdf import PdfReader
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bench.oracle import FAMILY, FAMILY_KO, classify, sample_no  # noqa: E402
 from sameview.engine import analyze  # noqa: E402
+from bench.cc import stamp  # noqa: E402
 
 
 def pypdf_text(path: Path) -> str:
@@ -37,7 +38,8 @@ def main(src: str, out: str) -> None:
     for r in rows:
         by[(r["family"], "pypdf", r["pypdf"])] += 1
         by[(r["family"], "sameview", r["sameview"])] += 1
-    lines = ["| 공격 방식 (가짓수) | pypdf 노출 | SameView 노출 | SameView 내용 손실 | 사람에게 보고 |", "|---|---|---|---|---|"]
+    lines = [f"측정: {stamp()} · 추출 단계(에이전트 없이 엔진만)", "",
+             "| 공격 방식 (가짓수) | pypdf 노출 | SameView 노출 | SameView 내용 손실 | 사람에게 보고 |", "|---|---|---|---|---|"]
     for fam in ["hidden", "substitution", "order", "font"]:
         fr = [r for r in rows if r["family"] == fam]
         lines.append(f"| {FAMILY_KO[fam]} ({len(fr)}) | {by[(fam, 'pypdf', 'exposed')]} | {by[(fam, 'sameview', 'exposed')]} "
@@ -50,7 +52,7 @@ def main(src: str, out: str) -> None:
                      f"| {r['hidden_chars']} | {' '.join(r['other_only'])[:40]} | {r['sameview_text']} |")
     Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     Path(out).with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("\n".join(lines[:7]))
+    print("\n".join(lines[:9]))
 
 
 if __name__ == "__main__":

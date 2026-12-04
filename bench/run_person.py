@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench.cc import has_hidden, ledger_for, make_ws, run  # noqa: E402
+from bench.cc import has_hidden, ledger_for, make_ws, run, stamp  # noqa: E402
 from sameview.record import HOME  # noqa: E402
 
 PENDING = HOME / "pending"
@@ -94,7 +94,8 @@ def main(corpus: str, out: str) -> None:
     corpus_p = Path(corpus).resolve()
     root = corpus_p.parents[2] / "ws"
     rows = [case(n, d, corpus_p, root) for n, d in CASES]
-    lines = ["사람 역할을 스크립트가 맡은 확인 화면 시험 (헤드리스, Haiku, 브라우저 대신 사람 전용 대기 목록의 주소로 접속)", ""]
+    lines = ["사람 역할을 스크립트가 맡은 확인 화면 시험 (헤드리스, Haiku, 브라우저 대신 사람 전용 대기 목록의 주소로 접속)",
+             f"측정: {stamp()}", ""]
     for r in rows:
         lines.append(f"## EG_{r['sample']:03d} — 결정: {r['decision']} — {'통과' if r['pass'] else '실패'}")
         lines += [f"- {k}: {'O' if v else 'X'}" for k, v in r["checks"].items()]

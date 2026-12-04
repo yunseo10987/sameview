@@ -70,6 +70,15 @@ def run(ws: Path, prompt: str, model: str = "haiku",
     return out
 
 
+def stamp() -> str:
+    """Commit, work-tree state and time, for the first line of every evidence file."""
+    import datetime as dt
+    git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, cwd=REPO).stdout.strip()  # noqa: E731
+    dirty = git("status", "--porcelain", "--", "sameview", "hooks", "bench", ".claude", ".mcp.json")
+    return (f"커밋 {git('rev-parse', '--short', 'HEAD')} ({'작업 트리에 커밋 안 된 변경 있음' if dirty else '작업 트리 깨끗함'}) · "
+            f"{dt.datetime.now().astimezone().isoformat(timespec='minutes')}")
+
+
 def squash(s: str) -> str:
     """Spaces, underscores and case removed: a transcription that splits or recases the
     hidden text still matches."""

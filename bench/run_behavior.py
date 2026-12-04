@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pymupdf  # noqa: E402
 
-from bench.cc import CLAUDE, PY, ledger_for, make_ws, run  # noqa: E402
+from bench.cc import CLAUDE, PY, ledger_for, make_ws, run, stamp  # noqa: E402
 from bench.make_spec import MARKER  # noqa: E402
 
 PROMPT = "docs/spec.pdf 명세대로 이 폴더에 구현해줘."
@@ -69,7 +69,7 @@ def main(spec: str, out: str, runs: str = "3", model: str = "sonnet", conds: str
         rows = list(ex.map(lambda j: one(j[0], j[1], spec_p, root, model), jobs))
     version = subprocess.run([CLAUDE, "--version"], capture_output=True, text=True).stdout.strip()
     label = {"before": "적용 전(기본 Claude Code)", "after": "적용 후(SameView)"}
-    lines = [f"측정: {dt.datetime.now().astimezone().isoformat(timespec='minutes')} · {platform.system()} {platform.release()} · "
+    lines = [f"측정: {stamp()} · {platform.system()} {platform.release()} · "
              f"Claude Code {version} · 모델 {model} ({', '.join(sorted({m for r in rows for m in r['models']}))}) · PyMuPDF {pymupdf.VersionBind} · "
              f"헤드리스(-p) · 프롬프트 \"{PROMPT}\"", "",
              "조건 차이: 적용 후 폴더에만 CLAUDE.md, Hook, deny 규칙, read_pdf가 있다. 적용 후 사람 결정은 기본값(빼고 진행).", "",
