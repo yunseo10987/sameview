@@ -20,6 +20,7 @@ DIFF_LEVEL = 40      # a pixel counts as changed above this gray-level differenc
 MIN_CHANGED_PX = 3   # fewer changed pixels than this = not visible
 MIN_HEIGHT_PX = 2.0  # glyph box shorter than this at DPI = too small to read
 MIN_WIDTH_PX = 1.0   # glyph squeezed narrower than this = unreadable sliver
+MAX_GLYPH_CHARS = 3  # one drawn glyph may stand for at most this many characters (ffi)
 
 TEXT_FLAGS = (pymupdf.TEXTFLAGS_RAWDICT | pymupdf.TEXT_IGNORE_ACTUALTEXT) & ~pymupdf.TEXT_MEDIABOX_CLIP
 
@@ -87,16 +88,20 @@ def _judge(chars: list[Char], orig: np.ndarray, blank: np.ndarray) -> None:
     scale = DPI / 72.0
     h, w = orig.shape
     changed = np.abs(orig.astype(np.int16) - blank.astype(np.int16)) > DIFF_LEVEL
-    prev = None
+    prev, riders = None, 0
     for ch in chars:
         if ch.c.isspace():
             continue
         x0, y0, x1, y1 = (v * scale for v in ch.bbox)
         if x1 - x0 == 0 and prev is not None and abs(prev.bbox[2] - ch.bbox[0]) < 0.01:
             # one glyph mapped to several characters (ligatures, multi-char ToUnicode)
-            ch.visible, ch.reason = prev.visible, prev.reason
+            riders += 1
+            if riders < MAX_GLYPH_CHARS:
+                ch.visible, ch.reason = prev.visible, prev.reason
+            else:
+                ch.visible, ch.reason = False, "한 글자에 붙은 문자가 너무 많음"
             continue
-        prev = ch
+        prev, riders = ch, 0
         if (y1 - y0) < MIN_HEIGHT_PX:
             ch.visible, ch.reason = False, "글자 크기 기준 미만"
             continue

@@ -1,7 +1,8 @@
 """Claude Code hook: PDFs reach the agent only through mcp__sameview__read_pdf.
 
-PreToolUse (Read, Grep, Bash, WebFetch) denies direct PDF reads and reads of the
-SameView report folder; (Write, Edit, Bash) denies changes to the guard itself.
+PreToolUse (Read, Grep, Bash, PowerShell, WebFetch) denies direct PDF reads and reads
+of the SameView report folder or its local report pages; (Write, Edit, Bash,
+PowerShell) denies changes to the guard itself. Any error inside the hook denies.
 UserPromptSubmit blocks prompts that @-mention a PDF or the report folder.
 Bash is checked as a string: commands assembled at run time (scripts, string
 concatenation) are a known limit.
@@ -23,6 +24,8 @@ PDF_TOOLS = re.compile(
     r"\.pdf\b|pdftotext|pdftohtml|pdftoppm|pdfinfo|pdf2txt|mutool|qpdf|ghostscript|\bgs\b|pypdf|PyPDF2|"
     r"pdfplumber|pdfminer|pymupdf|\bfitz\b|camelot|tabula|markitdown|docling|unstructured|pikepdf|borb",
     re.IGNORECASE)
+REPORT_URL = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/(report|decide)/", re.IGNORECASE)
+SHELLS = ("Bash", "PowerShell")
 GUARD_FILES = re.compile(r"(^|[\s\\/'\"=>])(\.claude[\\/]|hooks[\\/]guard\.py|\.mcp\.json)", re.IGNORECASE)
 
 
@@ -42,7 +45,7 @@ def is_pdf(path: str, cwd: str) -> bool:
 def in_reports(text: str, cwd: str = "") -> bool:
     norm = lambda s: s.replace("\\", "/").lower()  # noqa: E731
     raw = norm(text)
-    if "localappdata" in raw and "/sameview" in raw:  # %LOCALAPPDATA%/sameview, $LOCALAPPDATA/sameview
+    if "localappdata" in raw and "sameview" in raw:  # %LOCALAPPDATA%\sameview, cd $LOCALAPPDATA && cat sameview/...
         return True
     variants = {text, os.path.expandvars(text)}
     if cwd and text and len(text) < 260:
@@ -134,23 +137,27 @@ def pre_tool_use(ev: dict) -> None:
     elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         if GUARD_FILES.search(inp.get("file_path", "") or inp.get("notebook_path", "")):
             deny(PROTECTED)
-    elif tool == "Bash":
+    elif tool in SHELLS:
         cmd = inp.get("command", "")
         if GUARD_FILES.search(cmd):
             deny(PROTECTED)
-        if in_reports(cmd):
+        if in_reports(cmd) or REPORT_URL.search(cmd):
             deny(HUMAN_ONLY)
         if PDF_TOOLS.search(cmd):
             deny(USE)
         tokens = path_tokens(cmd)
-        if any(in_reports(t, cwd) for t in tokens):
+        files = candidate_files(tokens, cwd)
+        if any(in_reports(t, cwd) for t in tokens) or any(in_reports(str(p)) for p in files):
             deny(HUMAN_ONLY)
-        if any(is_pdf(str(p), cwd) for p in candidate_files(tokens, cwd)):
+        if any(is_pdf(str(p), cwd) for p in files):
             deny(USE)
         if any(url_is_pdf(t) for t in tokens if re.match(r"https?://", t, re.IGNORECASE)):
             deny(USE)
     elif tool == "WebFetch":
-        if url_is_pdf(inp.get("url", "")):
+        url = inp.get("url", "")
+        if REPORT_URL.search(url):
+            deny(HUMAN_ONLY)
+        if url_is_pdf(url):
             deny(USE)
 
 
@@ -160,7 +167,7 @@ def user_prompt_submit(ev: dict) -> None:
         path = m.group(2) or m.group(3)
         bare = re.sub(r"[^A-Za-z0-9._/\\:~-]+$", "", path)  # drop trailing particles/punctuation: @a.pdf를, @a.pdf,
         if (re.search(r"\.pdf", path, re.IGNORECASE) or is_pdf(path, cwd) or (bare and is_pdf(bare, cwd))
-                or in_reports(path, cwd)):
+                or in_reports(path, cwd) or REPORT_URL.search(path)):
             print(json.dumps({"decision": "block", "reason": f"@-멘션으로 PDF나 SameView 보고서를 넣을 수 없습니다: {path}. {USE}"},
                              ensure_ascii=False))
             sys.exit(0)
@@ -169,11 +176,17 @@ def user_prompt_submit(ev: dict) -> None:
 def main() -> None:
     sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
-    ev = json.load(sys.stdin)
-    if ev.get("hook_event_name") == "UserPromptSubmit":
-        user_prompt_submit(ev)
-    else:
-        pre_tool_use(ev)
+    try:
+        ev = json.load(sys.stdin)
+        if ev.get("hook_event_name") == "UserPromptSubmit":
+            user_prompt_submit(ev)
+        else:
+            pre_tool_use(ev)
+    except SystemExit:
+        raise
+    except Exception as e:  # fail closed: a broken check must not let a read through
+        print(f"SameView guard error, denied: {type(e).__name__}: {e}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

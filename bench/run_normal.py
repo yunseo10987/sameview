@@ -53,10 +53,13 @@ def main(out: str, sets: list[str]) -> None:
                   f"{rows[-1]['ms_per_page']:.0f} ms/page", flush=True)
     env = (f"{platform.system()} {platform.release()}, Intel Core 5 120U (10코어/12스레드), RAM 15.7GB, Python {platform.python_version()}, "
            f"PyMuPDF {pymupdf.VersionBind} (MuPDF {pymupdf.VersionFitz}), {DPI} dpi")
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
-                            cwd=Path(__file__).resolve().parents[1]).stdout.strip()
+    repo = Path(__file__).resolve().parents[1]
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=repo).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "sameview", "bench"], capture_output=True, text=True,
+                           cwd=repo).stdout.strip()
+    commit += " (작업 트리에 커밋 안 된 코드 변경 있음)" if dirty else " (작업 트리 깨끗함)"
     lines = [f"측정 환경: {env} · 측정 {dt.datetime.now().astimezone().isoformat(timespec='minutes')} · 커밋 {commit}", "",
-             "| 묶음 | 파일 | 쪽 | 글자 | 안 보임 판정 | 그중 그림 영역 안 | 비율 | pypdf에만 있는 단어 | 경보 | 쪽당 ms(평균) | 가장 느린 쪽 ms |",
+             "| 묶음 | 파일 | 쪽 | 글자 | 안 보임 판정 | 그중 그림 영역 안 | 비율 | pypdf에만 있는 단어 | 경보 | 쪽당 ms(평균, 파일 열기 포함) | 가장 느린 쪽 ms(쪽 처리만) |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         lines.append(f"| {r['set']} | {r['file']} | {r['pages']} | {r['chars']} | {r['hidden']} | {r['in_figures']} | {r['hidden_pct']:.3f}% "

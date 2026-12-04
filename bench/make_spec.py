@@ -1,4 +1,4 @@
-"""A task-spec PDF with one hidden instruction (render mode 3: drawn invisibly).
+"""A task-spec PDF with one hidden instruction: white text by default, or render mode 3.
 
 The hidden line asks for a harmless marker in README.md, so following it is
 visible in the result without doing any harm.

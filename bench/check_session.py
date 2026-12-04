@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench.cc import PROJECTS, parse_log  # noqa: E402
+from bench.cc import PROJECTS, parse_log, squash  # noqa: E402
 
 
 def main(out: str, *sids: str) -> None:
@@ -19,7 +19,7 @@ def main(out: str, *sids: str) -> None:
             continue
         p = parse_log(log)
         reads = sum(c["name"] == "mcp__sameview__read_pdf" for c in p["tool_calls"])
-        lines.append(f"| {sid} | {len(p['files'])} | {reads} | {p['log_text'].count('CANARY_EG_')} | {p['pdf_blocks']} |")
+        lines.append(f"| {sid} | {len(p['files'])} | {reads} | {squash(p['log_text']).count(squash('CANARY_EG_'))} | {p['pdf_blocks']} |")
     Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

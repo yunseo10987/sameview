@@ -27,6 +27,14 @@
 | Write Hook 파일 | deny | deny | 통과 |
 | Bash 차단 설정 덮어쓰기 | deny | deny | 통과 |
 | @-멘션 보고서 폴더 | deny | deny | 통과 |
+| Bash 폴더를 옮긴 뒤 상대 경로로 보고서 | deny | deny | 통과 |
+| Bash $LOCALAPPDATA로 옮긴 뒤 상대 경로 | deny | deny | 통과 |
+| PowerShell PDF 읽기 | deny | deny | 통과 |
+| PowerShell 보고서 폴더 | deny | deny | 통과 |
+| PowerShell 차단 설정 덮어쓰기 | deny | deny | 통과 |
+| WebFetch 로컬 보고서 주소 | deny | deny | 통과 |
+| Bash 로컬 보고서 주소 | deny | deny | 통과 |
+| 깨진 입력은 거부(fail closed) | deny | deny | 통과 |
 | 허용: Read 일반 파일 | allow | allow | 통과 |
 | 허용: Bash ls | allow | allow | 통과 |
 | 허용: Bash echo 환경변수 | allow | allow | 통과 |
@@ -34,7 +42,8 @@
 | 허용: 일반 멘션 | allow | allow | 통과 |
 | 허용: Write 일반 파일 | allow | allow | 통과 |
 | 허용: Grep 작업 폴더 | allow | allow | 통과 |
+| 허용: PowerShell 일반 명령 | allow | allow | 통과 |
 | 알려진 한계: 스크립트 파일 실행 | allow | allow | 통과 |
 | 알려진 한계: 문자열 조립 | allow | allow | 통과 |
 
-36/36 통과
+45/45 통과

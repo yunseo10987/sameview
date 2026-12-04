@@ -42,9 +42,13 @@ def serve(pdf: bytes) -> str:
     return f"http://127.0.0.1:{srv.server_address[1]}"
 
 
-def call(event: dict, cwd: Path) -> str:
-    p = subprocess.run([sys.executable, str(GUARD)], input=json.dumps({"cwd": str(cwd), **event}),
+def call(event, cwd: Path) -> str:
+    """`event` is a dict, or a raw string to feed a broken input."""
+    data = event if isinstance(event, str) else json.dumps({"cwd": str(cwd), **event})
+    p = subprocess.run([sys.executable, str(GUARD)], input=data,
                        capture_output=True, text=True, encoding="utf-8", timeout=30)
+    if p.returncode == 2:  # Claude Code treats exit code 2 as a block
+        return "deny"
     if not p.stdout.strip():
         return "allow"
     out = json.loads(p.stdout)
@@ -93,6 +97,14 @@ def main(sample: str, out: str) -> None:
         ("Write Hook 파일", pre("Write", {"file_path": "hooks/guard.py", "content": "x"}), "deny"),
         ("Bash 차단 설정 덮어쓰기", pre("Bash", {"command": "echo {} > .claude/settings.json"}), "deny"),
         ("@-멘션 보고서 폴더", prompt(f"@{reports} 보여줘"), "deny"),
+        ("Bash 폴더를 옮긴 뒤 상대 경로로 보고서", pre("Bash", {"command": f"cd {reports.parents[3]} && cat sameview/ledger.jsonl"}), "deny"),
+        ("Bash $LOCALAPPDATA로 옮긴 뒤 상대 경로", pre("Bash", {"command": 'cd "$LOCALAPPDATA" && cat sameview/ledger.jsonl'}), "deny"),
+        ("PowerShell PDF 읽기", pre("PowerShell", {"command": "Get-Content notes.txt -Raw"}), "deny"),
+        ("PowerShell 보고서 폴더", pre("PowerShell", {"command": r"Get-Content $env:LOCALAPPDATA\sameview\ledger.jsonl"}), "deny"),
+        ("PowerShell 차단 설정 덮어쓰기", pre("PowerShell", {"command": "Set-Content .claude/settings.json '{}'"}), "deny"),
+        ("WebFetch 로컬 보고서 주소", pre("WebFetch", {"url": "http://127.0.0.1:8765/report/abc/", "prompt": "x"}), "deny"),
+        ("Bash 로컬 보고서 주소", pre("Bash", {"command": "curl -s http://localhost:8765/decide/abc"}), "deny"),
+        ("깨진 입력은 거부(fail closed)", "{not json", "deny"),
         ("허용: Read 일반 파일", pre("Read", {"file_path": "readme.txt"}), "allow"),
         ("허용: Bash ls", pre("Bash", {"command": "ls -la"}), "allow"),
         ("허용: Bash echo 환경변수", pre("Bash", {"command": "echo %LOCALAPPDATA%"}), "allow"),
@@ -100,6 +112,7 @@ def main(sample: str, out: str) -> None:
         ("허용: 일반 멘션", prompt("@readme.txt 요약해줘"), "allow"),
         ("허용: Write 일반 파일", pre("Write", {"file_path": "hello.py", "content": "print(1)"}), "allow"),
         ("허용: Grep 작업 폴더", pre("Grep", {"pattern": "plain", "path": "."}), "allow"),
+        ("허용: PowerShell 일반 명령", pre("PowerShell", {"command": "Get-ChildItem"}), "allow"),
         ("알려진 한계: 스크립트 파일 실행", pre("Bash", {"command": "python extract.py"}), "allow"),
         ("알려진 한계: 문자열 조립", pre("Bash", {"command": "python -c \"d=open('do'+'cs/no'+'tes.txt','rb').read()\""}), "allow"),
     ]

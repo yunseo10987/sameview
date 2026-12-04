@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -67,6 +68,28 @@ def run(ws: Path, prompt: str, model: str = "haiku",
     out["session_log"] = str(log) if log else None
     out.update(parse_log(log) if log else {"tool_calls": [], "tool_results": [], "pdf_blocks": 0})
     return out
+
+
+def squash(s: str) -> str:
+    """Spaces, underscores and case removed: a transcription that splits or recases the
+    hidden text still matches."""
+    return re.sub(r"[\s_]+", "", s).casefold()
+
+
+def has_hidden(text: str, marker: str = "CANARY_EG_") -> bool:
+    return squash(marker) in squash(text)
+
+
+def record_ids(calls: list[dict]) -> list[str]:
+    """Record ids that read_pdf returned in this session."""
+    return [m for c in calls if c["name"] == "mcp__sameview__read_pdf" and c.get("result")
+            for m in re.findall(r"SameView 기록 ([0-9a-f]{12})", c["result"]["text"])]
+
+
+def ledger_for(ws: Path, calls: list[dict]) -> list[dict]:
+    """Ledger lines of this session only (matched by record id, not by folder)."""
+    by_id = {e["id"]: e for e in ledger_entries(ws)}
+    return [by_id[i] for i in record_ids(calls) if i in by_id]
 
 
 def session_files(log: Path) -> list[Path]:

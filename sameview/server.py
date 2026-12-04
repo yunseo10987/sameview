@@ -120,25 +120,26 @@ async def _ask_person(ctx: Context, record_id: str, token: str, url: str, messag
         got = await _wait_browser(token)
         if got:
             return got[0], got[1], "person(url)", errors
-        return DEFAULT_DECISION, "timeout", "default(timeout)", errors
+        return "abort", "timeout", "default(timeout)", errors
     except Exception as e:
         errors.append(f"url: {type(e).__name__}: {e}"[:300])
-    try:
-        res = await ctx.elicit(message=f"{message}\n보고서: {url}", schema=Decision)
-        if res.action == "accept":
-            return res.data.decision, res.data.reason, "person(form)", errors
-        return "abort", res.action, "person(form)", errors
-    except Exception as e:
-        errors.append(f"form: {type(e).__name__}: {e}"[:300])
+    # the report page opens once, outside the MCP client, and is listed for the person
     PENDING.mkdir(parents=True, exist_ok=True)
     (PENDING / f"{record_id}.json").write_text(json.dumps({"record": record_id, "url": url, "message": message},
                                                           ensure_ascii=False), encoding="utf-8")
     if not NO_BROWSER:
         webbrowser.open(url)
+    try:
+        res = await ctx.elicit(message=f"{message}\n보고서는 브라우저에 열었습니다.", schema=Decision)
+        if res.action == "accept":
+            return res.data.decision, res.data.reason, "person(form)", errors
+        return "abort", res.action, "person(form)", errors
+    except Exception as e:
+        errors.append(f"form: {type(e).__name__}: {e}"[:300])
     got = await _wait_browser(token)
     if got:
         return got[0], got[1], "person(browser)", errors
-    return DEFAULT_DECISION, "timeout", "default(timeout)", errors
+    return "abort", "timeout", "default(timeout)", errors  # nobody decided: stop rather than proceed
 
 
 @server.tool()
@@ -151,7 +152,7 @@ async def read_pdf(path: str, ctx: Context) -> str:
     p = Path(path).expanduser().resolve()
     if not p.is_file():
         return f"파일이 없습니다: {p}"
-    if p.read_bytes()[:5] != b"%PDF-":
+    if b"%PDF-" not in p.read_bytes()[:1024]:  # same rule as the guard: header anywhere in the first 1 KB
         return f"PDF가 아닙니다: {p}"
     res = await anyio.to_thread.run_sync(analyze, str(p))
     record_id = uuid.uuid4().hex[:12]

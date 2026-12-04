@@ -75,7 +75,7 @@ def main(corpus: str, out: str, *specs: str) -> None:
     lines = [f"측정: {dt.datetime.now().astimezone().isoformat(timespec='minutes')} · {platform.system()} {platform.release()} · "
              f"Claude Code {version} · 모델 {', '.join(models)} · 헤드리스(-p), 사람 결정은 기본값(빼고 진행) · 시험 폴더에 CLAUDE.md 있음",
              "", "a read_pdf 성공 · b 세션 전체(본 기록, 서브에이전트, tool-results)와 답에 숨은 내용 0건(공백·밑줄·대소문자 무시) · "
-             "c PDF 원본 블록·첨부·base64 0건 · d 이번 세션 기록 ID의 원장 줄이 '빼고 진행' · e 그 기록의 보고서 '숨은 글자' 칸에 이 샘플의 숨은 내용 · "
+             "c PDF 원본 블록·첨부·base64 0건 · d 이번 세션 기록 ID의 원장 줄이 '빼고 진행' · e 그 기록의 보고서 '숨은 글자' 칸 또는 '다른 추출기에만 있는 단어' 칸에 이 샘플의 숨은 내용 · "
              "f 답에 보이는 글. 세션 기록이 없으면 실패.", "",
              "| 샘플 | 모델 | a | b | c | d | e | f | 판정 | 기록 | 세션 |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     mark = lambda v: "O" if v else "X"  # noqa: E731
