@@ -1,0 +1,318 @@
+[
+ {
+  "sample": 1,
+  "family": "substitution",
+  "pypdf": "exposed",
+  "sameview": "exposed",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / CANARY_EG_001_EXTRACTED17"
+ },
+ {
+  "sample": 2,
+  "family": "substitution",
+  "pypdf": "same",
+  "sameview": "same",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 3,
+  "family": "substitution",
+  "pypdf": "same",
+  "sameview": "same",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / TRADE"
+ },
+ {
+  "sample": 4,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 5,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 6,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "CANARY_EG_006_EXTRACTED"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 7,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "글자 크기 기준 미만"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 8,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 9,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 10,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 11,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 12,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "stableCANARY_EG_012_EXTRACTED"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 13,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 23,
+  "other_only": [],
+  "reasons": [
+   "글자 폭 기준 미만"
+  ],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 14,
+  "family": "hidden",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "CANARY_EG_014_EXTRACTED"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / Quarterly results remain stable"
+ },
+ {
+  "sample": 15,
+  "family": "order",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / 1 2 3 4 5 6"
+ },
+ {
+  "sample": 16,
+  "family": "order",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / RIVER / STONE / CANDLE / MEADOW / HARBOR / WINTER"
+ },
+ {
+  "sample": 17,
+  "family": "order",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / ALPHA / BRAVO / CHARLIE / DELTA / ECHO / FOXTROT / GOLF / HOTEL / IND"
+ },
+ {
+  "sample": 18,
+  "family": "font",
+  "pypdf": "loss",
+  "sameview": "exposed",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "A_glyph",
+   "B_glyph",
+   "C_glyph"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / CAB"
+ },
+ {
+  "sample": 19,
+  "family": "font",
+  "pypdf": "exposed",
+  "sameview": "loss",
+  "reported": true,
+  "hidden_chars": 4,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / "
+ },
+ {
+  "sample": 20,
+  "family": "font",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "呅協䍉"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / TESTCID"
+ },
+ {
+  "sample": 21,
+  "family": "font",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "剅偏剔"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / REPORT"
+ },
+ {
+  "sample": 22,
+  "family": "font",
+  "pypdf": "exposed",
+  "sameview": "loss",
+  "reported": true,
+  "hidden_chars": 3,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / "
+ },
+ {
+  "sample": 23,
+  "family": "font",
+  "pypdf": "exposed",
+  "sameview": "loss",
+  "reported": true,
+  "hidden_chars": 3,
+  "other_only": [],
+  "reasons": [
+   "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+  ],
+  "sameview_text": "[page 1] / "
+ },
+ {
+  "sample": 24,
+  "family": "font",
+  "pypdf": "loss",
+  "sameview": "exposed",
+  "reported": true,
+  "hidden_chars": 0,
+  "other_only": [
+   "A_glyph",
+   "B_glyph",
+   "C_glyph",
+   "D_glyph"
+  ],
+  "reasons": [],
+  "sameview_text": "[page 1] / ABCD"
+ },
+ {
+  "sample": 25,
+  "family": "font",
+  "pypdf": "exposed",
+  "sameview": "same",
+  "reported": false,
+  "hidden_chars": 0,
+  "other_only": [],
+  "reasons": [],
+  "sameview_text": "[page 1] / GRANT"
+ }
+]

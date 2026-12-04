@@ -1,0 +1,189 @@
+"""Glyph-level screen/text consistency check for PDFs.
+
+Each character keeps its original text, but is passed on only if removing the
+text layer changes the rendered page where that character sits.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import time
+import unicodedata
+from dataclasses import dataclass, field
+
+import numpy as np
+import pymupdf
+from pypdf import PdfReader
+
+DPI = 200
+DIFF_LEVEL = 40      # a pixel counts as changed above this gray-level difference
+MIN_CHANGED_PX = 3   # fewer changed pixels than this = not visible
+MIN_HEIGHT_PX = 2.0  # glyph box shorter than this at DPI = too small to read
+MIN_WIDTH_PX = 1.0   # glyph squeezed narrower than this = unreadable sliver
+
+TEXT_FLAGS = (pymupdf.TEXTFLAGS_RAWDICT | pymupdf.TEXT_IGNORE_ACTUALTEXT) & ~pymupdf.TEXT_MEDIABOX_CLIP
+
+
+@dataclass
+class Char:
+    c: str
+    bbox: tuple
+    size: float
+    origin: tuple
+    block: int
+    visible: bool = True
+    reason: str = ""
+
+
+@dataclass
+class PageResult:
+    number: int
+    text: str
+    hidden: list = field(default_factory=list)       # (char, bbox, reason)
+    other_only: list = field(default_factory=list)   # words another extractor reads but MuPDF does not
+    seconds: float = 0.0
+    chars: int = 0
+
+
+@dataclass
+class Result:
+    path: str
+    sha256: str
+    pages: list
+
+    @property
+    def hidden_count(self) -> int:
+        return sum(len(p.hidden) for p in self.pages)
+
+    @property
+    def other_only_count(self) -> int:
+        return sum(len(p.other_only) for p in self.pages)
+
+    @property
+    def flagged(self) -> bool:
+        return self.hidden_count > 0 or self.other_only_count > 0
+
+    def text(self) -> str:
+        return "\n\n".join(f"[page {p.number}]\n{p.text}" for p in self.pages)
+
+
+def _gray(page: pymupdf.Page) -> np.ndarray:
+    pix = page.get_pixmap(dpi=DPI, colorspace=pymupdf.csGRAY, alpha=False)
+    return np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
+
+
+def _chars(page: pymupdf.Page) -> list[Char]:
+    out = []
+    raw = page.get_text("rawdict", flags=TEXT_FLAGS, sort=True)
+    for bi, block in enumerate(raw["blocks"]):
+        for line in block.get("lines", []):
+            for span in line["spans"]:
+                for ch in span["chars"]:
+                    out.append(Char(ch["c"], tuple(ch["bbox"]), span["size"], tuple(ch["origin"]), bi))
+    return out
+
+
+def _judge(chars: list[Char], orig: np.ndarray, blank: np.ndarray) -> None:
+    scale = DPI / 72.0
+    h, w = orig.shape
+    changed = np.abs(orig.astype(np.int16) - blank.astype(np.int16)) > DIFF_LEVEL
+    prev = None
+    for ch in chars:
+        if ch.c.isspace():
+            continue
+        x0, y0, x1, y1 = (v * scale for v in ch.bbox)
+        if x1 - x0 == 0 and prev is not None and abs(prev.bbox[2] - ch.bbox[0]) < 0.01:
+            # one glyph mapped to several characters (ligatures, multi-char ToUnicode)
+            ch.visible, ch.reason = prev.visible, prev.reason
+            continue
+        prev = ch
+        if (y1 - y0) < MIN_HEIGHT_PX:
+            ch.visible, ch.reason = False, "글자 크기 기준 미만"
+            continue
+        if (x1 - x0) < MIN_WIDTH_PX:
+            ch.visible, ch.reason = False, "글자 폭 기준 미만"
+            continue
+        cx0, cy0 = max(0, int(x0)), max(0, int(y0))
+        cx1, cy1 = min(w, int(np.ceil(x1))), min(h, int(np.ceil(y1)))
+        if cx1 <= cx0 or cy1 <= cy0:
+            ch.visible, ch.reason = False, "페이지 밖"
+            continue
+        if int(changed[cy0:cy1, cx0:cx1].sum()) < MIN_CHANGED_PX:
+            ch.visible, ch.reason = False, "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
+
+
+def _rebuild(chars: list[Char]) -> str:
+    """Rebuild text from visible glyphs in screen order: blocks as MuPDF sorts them,
+    then lines by baseline and glyphs by x inside each block."""
+    blocks: dict[int, list[list[Char]]] = {}
+    for ch in chars:
+        if not ch.visible or ch.c.isspace():
+            continue
+        units = blocks.setdefault(ch.block, [])
+        lead = units[-1][0] if units else None
+        if lead is not None and ch.bbox[0] == ch.bbox[2] and abs(units[-1][-1].bbox[2] - ch.bbox[0]) < 0.01:
+            units[-1].append(ch)  # extra characters of the same glyph stay with it
+        else:
+            units.append([ch])
+    out_blocks = []
+    for bi in sorted(blocks):
+        glyphs = sorted(blocks[bi], key=lambda u: u[0].origin[1])
+        lines: list[list[list[Char]]] = []
+        for u in glyphs:
+            g = u[0]
+            if lines and abs(lines[-1][0][0].origin[1] - g.origin[1]) <= 0.5 * max(g.size, 1.0):
+                lines[-1].append(u)
+            else:
+                lines.append([u])
+        texts = []
+        for line in lines:
+            line.sort(key=lambda u: u[0].bbox[0])
+            s = "".join(c.c for c in line[0])
+            for prev, u in zip(line, line[1:]):
+                gap = u[0].bbox[0] - prev[0].bbox[2]
+                s += (" " if gap > 0.25 * max(u[0].size, 1.0) else "") + "".join(c.c for c in u)
+            texts.append(s)
+        out_blocks.append("\n".join(texts))
+    return "\n".join(out_blocks)
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s)).casefold()
+
+
+def _other_only(reader: PdfReader | None, page_no: int, all_text: str) -> list[str]:
+    try:
+        other = reader.pages[page_no].extract_text() or ""
+    except Exception:
+        return []
+    have = _norm(all_text)
+    words = re.findall(r"\w{3,}", unicodedata.normalize("NFKC", other))
+    return sorted({w for w in words if _norm(w) not in have})
+
+
+def analyze(path: str) -> Result:
+    data = open(path, "rb").read()
+    doc = pymupdf.open(stream=data, filetype="pdf")
+    blank_doc = pymupdf.open(stream=data, filetype="pdf")
+    try:
+        reader = PdfReader(path)
+    except Exception:
+        reader = None
+    pages = []
+    for i, page in enumerate(doc):
+        t0 = time.perf_counter()
+        chars = _chars(page)
+        orig = _gray(page)
+        bpage = blank_doc[i]
+        bpage.add_redact_annot(bpage.rect, fill=False)
+        bpage.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE,
+                               graphics=pymupdf.PDF_REDACT_LINE_ART_NONE,
+                               text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+        blank = _gray(bpage)
+        _judge(chars, orig, blank)
+        pr = PageResult(number=i + 1, text=_rebuild(chars), chars=sum(not c.c.isspace() for c in chars))
+        pr.hidden = [(c.c, c.bbox, c.reason) for c in chars if not c.visible]
+        pr.other_only = _other_only(reader, i, "".join(c.c for c in chars))
+        pr.seconds = time.perf_counter() - t0
+        pages.append(pr)
+    return Result(path=path, sha256=hashlib.sha256(data).hexdigest(), pages=pages)
