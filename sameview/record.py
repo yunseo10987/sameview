@@ -1,0 +1,69 @@
+"""Human-only report and the input ledger. Both live outside the agent's workspace."""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+
+import pymupdf
+
+from .engine import DPI, Result
+
+HOME = Path(os.environ.get("SAMEVIEW_HOME") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / "sameview")
+REPORTS = HOME / "reports"
+LEDGER = HOME / "ledger.jsonl"
+
+
+def write_report(res: Result, record_id: str) -> Path:
+    out = REPORTS / record_id
+    out.mkdir(parents=True, exist_ok=True)
+    doc = pymupdf.open(res.path)
+    sections = []
+    for p in res.pages:
+        if not p.hidden and not p.other_only:
+            continue
+        page = doc[p.number - 1]
+        for _, bbox, _ in p.hidden:
+            r = pymupdf.Rect(bbox) & page.rect
+            if not r.is_empty:
+                page.draw_rect(r + (-1, -1, 1, 1), color=(1, 0, 0), width=0.8)
+        png = f"page{p.number}.png"
+        page.get_pixmap(dpi=min(DPI, 110)).save(out / png)
+        reasons = {}
+        for c, _, why in p.hidden:
+            reasons.setdefault(why, []).append(c)
+        rows = "".join(f"<tr><td>{html.escape(why)}</td><td>{len(cs)}</td><td><code>{html.escape(''.join(cs))}</code></td></tr>"
+                       for why, cs in reasons.items())
+        other = html.escape(" ".join(p.other_only))
+        sections.append(f"""<section><h2>{p.number}쪽</h2>
+<div class="cols"><img src="{png}" alt="{p.number}쪽 미리보기, 빨간 상자는 안 보이는 글자">
+<div><h3>숨은 글자 (사람에게만 표시)</h3><table><tr><th>판정 이유</th><th>글자 수</th><th>원문</th></tr>{rows}</table>
+<h3>다른 추출기(pypdf)에만 있는 단어</h3><p><code>{other or '없음'}</code></p>
+<h3>에이전트가 받을 텍스트</h3><pre>{html.escape(p.text)}</pre></div></div></section>""")
+    (out / "index.html").write_text(f"""<!doctype html><meta charset="utf-8"><title>SameView 확인 {record_id}</title>
+<style>body{{font-family:system-ui,sans-serif;margin:24px;max-width:1200px}}.cols{{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+img{{max-width:100%;border:1px solid #ccc}}table{{border-collapse:collapse}}td,th{{border:1px solid #ddd;padding:4px 8px;text-align:left}}
+pre{{white-space:pre-wrap;background:#f6f6f6;padding:8px}}form{{position:sticky;top:0;background:#fffbe6;padding:12px;border:1px solid #e6c200}}</style>
+<h1>SameView: 숨은 글자 확인</h1>
+<p>파일 <code>{html.escape(res.path)}</code> · SHA-256 <code>{res.sha256[:16]}</code> · 숨은 글자 {res.hidden_count}개 · 다른 추출기에만 있는 단어 {res.other_only_count}개 · 기록 {record_id}</p>
+<form method="post" action="/decide/{record_id}">
+<label><input type="radio" name="decision" value="exclude" checked> 숨은 부분 빼고 진행</label>
+<label><input type="radio" name="decision" value="original"> 원본 그대로</label>
+<label><input type="radio" name="decision" value="abort"> 중단</label>
+<input name="reason" placeholder="이유" size="40"> <button>결정</button></form>
+{''.join(sections)}""", encoding="utf-8")
+    return out / "index.html"
+
+
+def append_ledger(entry: dict) -> None:
+    HOME.mkdir(parents=True, exist_ok=True)
+    entry = {"time": dt.datetime.now().astimezone().isoformat(timespec="seconds"), **entry}
+    with LEDGER.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()

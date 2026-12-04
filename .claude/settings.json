@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": ["mcp__sameview__read_pdf"],
+    "deny": ["Read(**/*.pdf)", "Read(**/*.PDF)", "Read(//c/Users/*/AppData/Local/sameview/**)"]
+  },
+  "enabledMcpjsonServers": ["sameview"],
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Read|Bash|WebFetch|Grep", "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/hooks/guard.py\""}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\" \"$CLAUDE_PROJECT_DIR/hooks/guard.py\""}]}
+    ]
+  }
+}

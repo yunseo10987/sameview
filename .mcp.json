@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "sameview": {"command": ".venv/Scripts/python.exe", "args": ["-m", "sameview.server"]}
+  }
+}
