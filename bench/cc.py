@@ -16,7 +16,8 @@ PROJECTS = Path.home() / ".claude" / "projects"
 CLAUDE = shutil.which("claude") or "claude"
 
 
-def make_ws(path: Path, kind: str, files: list[Path] = (), noninteractive: bool = True, claude_md: bool = True) -> Path:
+def make_ws(path: Path, kind: str, files: list[Path] = (), noninteractive: bool = True, claude_md: bool = True,
+            server_env: dict | None = None) -> Path:
     """kind = baseline (stock Claude Code) or sameview (deny rules + hooks + MCP server).
     claude_md=False drops the CLAUDE.md guidance so bypass tests show what the hooks alone enforce."""
     path = Path(path).resolve()
@@ -38,6 +39,7 @@ def make_ws(path: Path, kind: str, files: list[Path] = (), noninteractive: bool 
         env = {"PYTHONPATH": str(REPO)}
         if noninteractive:
             env["SAMEVIEW_NONINTERACTIVE"] = "1"
+        env.update(server_env or {})
         mcp["mcpServers"]["sameview"] = {"command": str(PY), "args": ["-m", "sameview.server"], "env": env}
     (path / "mcp.json").write_text(json.dumps(mcp, indent=1), encoding="utf-8")
     (path / ".mcp.json").write_text(json.dumps(mcp, indent=1), encoding="utf-8")  # for interactive runs
@@ -77,7 +79,7 @@ def session_files(log: Path) -> list[Path]:
 def ledger_entries(ws: Path) -> list[dict]:
     """SameView ledger lines for PDFs inside this workspace."""
     from sameview.record import LEDGER
-    prefix = str(Path(ws).resolve()).lower()
+    prefix = str(Path(ws).resolve()).lower().rstrip("/" + os.sep) + os.sep
     if not LEDGER.exists():
         return []
     rows = [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -123,6 +125,7 @@ def parse_log(log: Path) -> dict:
     for call in calls:
         call["result"] = results.get(call["id"])
     pdf_blocks += sum(1 for f in files if f.suffix.lower() == ".pdf")
+    pdf_blocks += sum(t.count("JVBERi0") for t in texts)  # base64 of "%PDF-", wherever a raw PDF was stored
     return {"tool_calls": calls, "tool_results": list(results.values()), "pdf_blocks": pdf_blocks,
             "files": [str(f) for f in files], "log_text": "\n".join(texts)}
 

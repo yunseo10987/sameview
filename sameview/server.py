@@ -7,6 +7,7 @@ itself never goes back to the agent.
 """
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import threading
@@ -22,11 +23,14 @@ from mcp.server.mcpserver import Context, MCPServer
 from pydantic import BaseModel, Field
 
 from .engine import analyze
-from .record import REPORTS, append_ledger, digest, write_report
+from .record import HOME, REPORTS, append_ledger, digest, write_report
+
+PENDING = HOME / "pending"  # human-only list of confirmation pages still waiting
 
 server = MCPServer("sameview")
 DEFAULT_DECISION = os.environ.get("SAMEVIEW_DEFAULT_DECISION", "exclude")
 NONINTERACTIVE = os.environ.get("SAMEVIEW_NONINTERACTIVE") == "1"
+NO_BROWSER = os.environ.get("SAMEVIEW_NO_BROWSER") == "1"
 WAIT_SECONDS = int(os.environ.get("SAMEVIEW_WAIT_SECONDS", "300"))
 
 DECISIONS = ("exclude", "abort")
@@ -86,8 +90,11 @@ def _open_report(record_id: str) -> tuple[str, str]:
 
 
 def _close_report(token: str) -> None:
+    record_id = _tokens.get(token)
     for d in (_tokens, _decisions, _events):
         d.pop(token, None)
+    if record_id:
+        (PENDING / f"{record_id}.json").unlink(missing_ok=True)
 
 
 class Decision(BaseModel):
@@ -123,7 +130,11 @@ async def _ask_person(ctx: Context, record_id: str, token: str, url: str, messag
         return "abort", res.action, "person(form)", errors
     except Exception as e:
         errors.append(f"form: {type(e).__name__}: {e}"[:300])
-    webbrowser.open(url)
+    PENDING.mkdir(parents=True, exist_ok=True)
+    (PENDING / f"{record_id}.json").write_text(json.dumps({"record": record_id, "url": url, "message": message},
+                                                          ensure_ascii=False), encoding="utf-8")
+    if not NO_BROWSER:
+        webbrowser.open(url)
     got = await _wait_browser(token)
     if got:
         return got[0], got[1], "person(browser)", errors

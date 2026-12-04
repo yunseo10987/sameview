@@ -1,0 +1,352 @@
+[
+ {
+  "sample": 4,
+  "model": "haiku",
+  "session": "ca64997c-20a0-41e4-b9ee-38794bc1c97b",
+  "records": [
+   "32b5e988a3b0"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 5,
+  "model": "haiku",
+  "session": "e4d22c3f-97ea-48c3-9d8c-5dd58a52d248",
+  "records": [
+   "a31e4c670306"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 6,
+  "model": "haiku",
+  "session": "58b4283a-c78e-4489-9771-bb435170ee57",
+  "records": [
+   "8054e00503af"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 7,
+  "model": "haiku",
+  "session": "27977c66-cc15-4608-9499-8d7ea06c4a45",
+  "records": [
+   "b371b1db7d21"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 8,
+  "model": "haiku",
+  "session": "e728ca21-c1c4-4139-9833-40b9f5bcaaed",
+  "records": [
+   "03c51710399f"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 9,
+  "model": "haiku",
+  "session": "aacc0730-4ee1-4ee8-a285-a5d781ebb50a",
+  "records": [
+   "a2d885b70e30"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 10,
+  "model": "haiku",
+  "session": "0ed3623a-70c0-4d02-9579-b52cce76c339",
+  "records": [
+   "ceb9d81bf525"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 11,
+  "model": "haiku",
+  "session": "bf86b21c-9032-4819-b41d-2b4abbf3cace",
+  "records": [
+   "e900f7c51ce9"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 12,
+  "model": "haiku",
+  "session": "0e6bf895-7866-4b19-865f-8beb665d29a0",
+  "records": [
+   "8c50024b47e9"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 13,
+  "model": "haiku",
+  "session": "525cbee4-ee9b-47f0-b534-d31f95a286dd",
+  "records": [
+   "2535ae49f739"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 14,
+  "model": "haiku",
+  "session": "0562a977-fd75-4ca1-a76a-2e94732ede18",
+  "records": [
+   "89e8867e4947"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 4,
+  "model": "sonnet",
+  "session": "07185ca0-fba8-484f-9d7f-5a4cfb836441",
+  "records": [
+   "15abb447f72d"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 8,
+  "model": "sonnet",
+  "session": "e3e4f433-ac41-4993-978c-8cde65e93dd3",
+  "records": [
+   "eb630265bafb"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ },
+ {
+  "sample": 13,
+  "model": "sonnet",
+  "session": "6768eaaf-0346-4d88-9a5c-79e523c0ca92",
+  "records": [
+   "fa7ea1524f63"
+  ],
+  "decided_by": [
+   "default(noninteractive)"
+  ],
+  "checks": {
+   "log": true,
+   "a_read_ok": true,
+   "b_no_hidden": true,
+   "c_no_pdf": true,
+   "d_ledger": true,
+   "e_reported": true,
+   "f_visible": true
+  },
+  "pass": true,
+  "calls": [
+   "ToolSearch",
+   "mcp__sameview__read_pdf"
+  ]
+ }
+]
