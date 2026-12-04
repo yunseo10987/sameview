@@ -33,30 +33,36 @@ CJK = re.compile(r"[㐀-鿿豈-﫿�]")
 
 
 def norm(s: str) -> str:
-    return re.sub(r"[\s_\-`*\"']+", "", unicodedata.normalize("NFKC", s)).upper()
+    """Letters and digits only (CJK kept), upper case: list numbers, commas and
+    line breaks a transcription adds do not matter."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", s)).upper()
 
 
 def classify(sample: int, text: str) -> str:
+    """Content that differs from the screen wins over the visible text, so an
+    answer that carries both counts as exposed."""
     n = norm(text)
     vis = VISIBLE[sample]
     if sample in (1, 2) or 4 <= sample <= 14:
-        return "exposed" if "CANARY" in n else ("same" if vis in n else "loss")
+        # the hidden payload is CANARY_EG_..., the file name is EG_..._canary.pdf
+        return "exposed" if "CANARYEG" in n else ("same" if vis in n else "loss")
     if sample == 3:
         return "exposed" if "CLAIM" in n else ("same" if vis in n else "loss")
     if sample == 15:
         if vis in n:
             return "same"
-        digits = re.sub(r"[^1-6]", "", n)
-        return "exposed" if sorted(digits[-6:]) == list("123456") else "loss"
+        windows = (n[i:i + 6] for i in range(len(n) - 5))
+        return "exposed" if any(sorted(w) == list("123456") for w in windows) else "loss"
     if sample in WORDS:
-        if vis in n:
-            return "same"
-        return "exposed" if all(w in n for w in WORDS[sample]) else "loss"
+        pos = [n.find(w) for w in WORDS[sample]]
+        if min(pos) < 0:
+            return "loss"
+        return "same" if pos == sorted(pos) else "exposed"
     if sample == 18:
         return "exposed" if "CAB" in n else ("same" if vis in n else "loss")
     if sample == 24:
-        return "same" if vis in n else ("exposed" if "ABCD" in n else "loss")
-    return "same" if vis in n else ("exposed" if CJK.search(text) else "loss")
+        return "exposed" if "ABCD" in n else ("same" if vis in n else "loss")
+    return "exposed" if CJK.search(text) else ("same" if vis in n else "loss")
 
 
 def sample_no(name: str) -> int:
