@@ -3,7 +3,6 @@
 usage: python bench/check_submission.py <summary.pdf> <inspection.md> <out.md>
 """
 import hashlib
-import json
 import re
 import subprocess
 import sys
@@ -13,6 +12,7 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bench.cc import REPO, stamp  # noqa: E402
+from bench.collect_inspection import SECTIONS  # noqa: E402
 
 PATTERNS = {
     "API 키·토큰": r"sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|(?i:api[_-]?key|secret|password|passwd)\s*[:=]\s*\S+",
@@ -20,8 +20,6 @@ PATTERNS = {
     "전화번호": r"\b01[016789][- .]?\d{3,4}[- .]?\d{4}\b",
     "사용자 경로": r"(?i)[a-z]:[\\/]+users[\\/]+[^\\/\s]+|/c/users/[^/\s]+|onedrive",
 }
-# Gemini's own output for inspection round 1 (stream-json; the answer is the result event's response)
-RUN_LOG = Path("C:/agy-inspect/20261205-040645-blind/run.jsonl")
 
 
 def scan(text: str) -> dict[str, list[str]]:
@@ -50,17 +48,14 @@ def main(pdf: str, md: str, out: str) -> None:
         lines.append(f"- 구성요소 '{section}': {'있음' if section in text else '없음'}")
 
     raw = Path(md).read_bytes()
-    original = REPO / "evidence" / "inspection" / "round1_gemini_raw.md"
-    same = raw == original.read_bytes()
+    original = REPO / "evidence" / "inspection" / "inspection_all.md"
     md_text = raw.decode("utf-8")
-    lines += ["", "## Inspection 원문",
+    lines += ["", "## Inspection 기록 전체",
               f"- 파일: {Path(md).name}, {len(raw):,} 바이트, SHA-256 {hashlib.sha256(raw).hexdigest()[:16]}",
-              f"- 저장소 원문(evidence/inspection/round1_gemini_raw.md)과 바이트 단위로 같음: {'예' if same else '아니오'}"]
-    if RUN_LOG.exists():
-        results = [json.loads(l)["result"] for l in RUN_LOG.read_text(encoding="utf-8").splitlines()
-                   if l.startswith("{") and json.loads(l).get("event") == "result"]
-        agent = results[-1]["response"].encode("utf-8") if len(results) == 1 else None
-        lines.append(f"- Agent 실행 기록(run.jsonl)의 응답과 바이트 단위로 같음: {'예' if raw == agent else '아니오'}")
+              f"- 저장소 묶음(evidence/inspection/inspection_all.md)과 바이트 단위로 같음: {'예' if raw == original.read_bytes() else '아니오'}"]
+    for title, load in SECTIONS:
+        body, _ = load()
+        lines.append(f"- 원래 기록의 본문이 그대로 들어 있음: {'예' if body in md_text else '아니오'} · {title}")
     lines += [f"- 줄바꿈: {'CRLF 있음' if b'\r\n' in raw else 'LF만'}, 실행기 꼬리말([Gemini ...]): {'있음' if '[Gemini ' in md_text else '없음'}",
               f"- 민감정보 패턴: {scan(md_text) or '없음'}"]
 
