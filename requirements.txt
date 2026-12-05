@@ -1,0 +1,7 @@
+# SameView runtime and test scripts. Tested with Python 3.14.7 on Windows 11.
+pymupdf==2.2
+pypdf==7.2.0
+numpy==2.5.5
+mcp==2.3.0
+pydantic==2.14.4
+anyio==4.16.0
