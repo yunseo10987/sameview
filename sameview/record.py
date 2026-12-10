@@ -13,6 +13,8 @@ import hashlib
 import html
 import json
 import os
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pymupdf
@@ -66,11 +68,42 @@ pre{{white-space:pre-wrap;background:#f6f6f6;padding:8px}}form{{position:sticky;
     return out / "index.html"
 
 
-def append_ledger(entry: dict) -> None:
+@contextmanager
+def _ledger_lock():
+    """One writer at a time across processes. On Windows an append is "seek to the end, then
+    write", so two Claude Code sessions reading PDFs at once could overwrite each other's line."""
     HOME.mkdir(parents=True, exist_ok=True)
+    with open(HOME / "ledger.lock", "a+b") as f:
+        if os.name == "nt":
+            import msvcrt
+            while True:
+                try:
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.01)
+            try:
+                yield
+            finally:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(f, fcntl.LOCK_UN)
+
+
+def append_ledger(entry: dict) -> None:
     entry = {"time": dt.datetime.now().astimezone().isoformat(timespec="seconds"), **entry}
-    with LEDGER.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    line = (json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8")
+    with _ledger_lock(), LEDGER.open("ab") as f:
+        f.write(line)
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def digest(text: str) -> str:

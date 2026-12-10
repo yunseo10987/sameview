@@ -170,12 +170,51 @@ def session_records(ev: dict) -> list[dict]:
 
 
 def ledger_decisions() -> dict[str, str]:
-    """record id -> the person's decision, from the ledger."""
+    """record id -> the person's decision, from the ledger. A line still being written is
+    skipped: its id then counts as unknown, which denies rather than allows."""
     ledger = HOME / "ledger.jsonl"
     if not ledger.exists():
         return {}
-    rows = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return {r["id"]: r.get("decision", "") for r in rows}
+    out = {}
+    for line in ledger.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        out[r["id"]] = r.get("decision", "")
+    return out
+
+
+class home_lock:
+    """The lock sameview.record takes around ledger writes: session notes are read-modify-write
+    and parallel read_pdf calls must not drop each other's record."""
+
+    def __enter__(self):
+        HOME.mkdir(parents=True, exist_ok=True)
+        self.f = open(HOME / "ledger.lock", "a+b")
+        if os.name == "nt":
+            import msvcrt
+            import time
+            while True:
+                try:
+                    self.f.seek(0)
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_NBLCK, 1)
+                    return self
+                except OSError:
+                    time.sleep(0.01)
+        import fcntl
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        if os.name == "nt":
+            import msvcrt
+            self.f.seek(0)
+            msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+        self.f.close()
 
 
 def check_commit(cmd: str, ev: dict, cwd: str) -> None:
@@ -296,11 +335,12 @@ def post_tool_use(ev: dict) -> None:
     if not ids or f is None:
         return
     f.parent.mkdir(parents=True, exist_ok=True)
-    data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {
-        "session": ev.get("session_id"), "transcript": ev.get("transcript_path"), "cwd": ev.get("cwd"), "records": []}
-    path = (ev.get("tool_input") or {}).get("path", "")
-    data["records"] += [{"id": i, "path": path} for i in ids if i not in {r["id"] for r in data["records"]}]
-    f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    with home_lock():
+        data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {
+            "session": ev.get("session_id"), "transcript": ev.get("transcript_path"), "cwd": ev.get("cwd"), "records": []}
+        path = (ev.get("tool_input") or {}).get("path", "")
+        data["records"] += [{"id": i, "path": path} for i in ids if i not in {r["id"] for r in data["records"]}]
+        f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def main() -> None:
