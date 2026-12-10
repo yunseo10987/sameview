@@ -19,14 +19,15 @@ from bench.cc import stamp  # noqa: E402
 from sameview.engine import analyze  # noqa: E402
 
 FONTS = Path(r"C:\Windows\Fonts")
-CLAIMS = {"R": "ffiX", "E": "C A", "M": "f i", "N": "f f i", "W": "ffi "}
+CLAIMS = {"R": "ffiX", "E": "C A", "M": "f i", "N": "f f i", "W": "ffi ",
+          "K": "CA ", "H": "f i", "Z": "C\tA", "Y": "A​"}  # NBSP, tab, zero-width space (third review)
 
 
 def make(out: Path) -> None:
     doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((72, 90), "Control line stays.", fontfile=str(FONTS / "times.ttf"), fontname="NORM", fontsize=12)
-    page.insert_text((72, 130), "REMNW REMNW", fontfile=str(FONTS / "verdana.ttf"), fontname="ATK", fontsize=24)
+    page.insert_text((72, 130), "REMNW KHZY REMNW KHZY", fontfile=str(FONTS / "verdana.ttf"), fontname="ATK", fontsize=24)
     doc.save(out)
     doc = pymupdf.open(out)
     page = doc[0]
@@ -59,6 +60,7 @@ def main(out: str) -> None:
         ("문자 4개를 주장하는 글자는 통째로 빠짐(ffiX, ffi 뒤 공백)", "X" not in attack and "ffi" not in attack),
         ("공백이 낀 주장(C A)도 빠짐", "C" not in attack and "A" not in attack),
         ("공백으로 합자처럼 꾸민 주장(f i, f f i)도 빠짐", "f" not in attack and "i" not in attack),
+        ("NBSP·탭·폭 없는 공백을 끼운 주장(CA+NBSP, f+NBSP+i, C+탭+A, A+ZWSP)도 빠짐", "A" not in attack and "C" not in attack),
         ("바꾼 줄에서 에이전트에게 가는 글자 없음", attack == ""),
         ("사람에게 보고됨", res.flagged),
         ("다른 폰트의 정상 줄은 그대로", "Control line stays." in text),

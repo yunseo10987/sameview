@@ -112,7 +112,11 @@ def _judge(chars: list[Char], changed: np.ndarray) -> None:
         if rider:
             # one glyph mapped to several characters (ligatures, multi-char ToUnicode)
             unit.append(ch)
-            if len(unit) <= MAX_GLYPH_CHARS:
+            odd = [c for c in unit[1:] if c.c.isspace() or unicodedata.category(c.c)[0] == "C"]
+            if odd:  # no ligature holds a space or a control/format character (" ", NBSP, tab, ZWSP)
+                for c in unit:
+                    c.visible, c.reason = False, "한 글자에 공백·제어 문자가 붙음"
+            elif len(unit) <= MAX_GLYPH_CHARS:
                 ch.visible, ch.reason = prev.visible, prev.reason
             else:  # more than a ligature: the whole glyph goes, not just the characters past the limit
                 for c in unit:
