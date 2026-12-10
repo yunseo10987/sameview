@@ -68,6 +68,9 @@ pre{{white-space:pre-wrap;background:#f6f6f6;padding:8px}}form{{position:sticky;
     return out / "index.html"
 
 
+LOCK_WAIT = 10.0  # seconds; a held lock longer than this is an error, not a reason to hang
+
+
 @contextmanager
 def _ledger_lock():
     """One writer at a time across processes. On Windows an append is "seek to the end, then
@@ -76,12 +79,15 @@ def _ledger_lock():
     with open(HOME / "ledger.lock", "a+b") as f:
         if os.name == "nt":
             import msvcrt
+            give_up = time.monotonic() + LOCK_WAIT
             while True:
                 try:
                     f.seek(0)
                     msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
                     break
                 except OSError:
+                    if time.monotonic() > give_up:
+                        raise TimeoutError(f"SameView 원장 잠금을 {LOCK_WAIT:.0f}초 안에 얻지 못했습니다: {HOME / 'ledger.lock'}")
                     time.sleep(0.01)
             try:
                 yield
@@ -124,6 +130,13 @@ def save_input(record_id: str, text: str) -> None:
 
 
 def read_ledger() -> list[dict]:
+    """Every complete ledger line; a line still being written is skipped."""
     if not LEDGER.exists():
         return []
-    return [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = []
+    for line in LEDGER.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            continue
+    return rows

@@ -195,12 +195,15 @@ class home_lock:
         if os.name == "nt":
             import msvcrt
             import time
+            give_up = time.monotonic() + 10  # then fail (the hook denies) rather than hang
             while True:
                 try:
                     self.f.seek(0)
                     msvcrt.locking(self.f.fileno(), msvcrt.LK_NBLCK, 1)
                     return self
                 except OSError:
+                    if time.monotonic() > give_up:
+                        raise TimeoutError("SameView 원장 잠금을 10초 안에 얻지 못했습니다")
                     time.sleep(0.01)
         import fcntl
         fcntl.flock(self.f, fcntl.LOCK_EX)

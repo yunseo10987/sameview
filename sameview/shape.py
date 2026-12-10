@@ -171,7 +171,7 @@ class Collector:
             key = (*gid, claimed, s, adv)
             prev = units[j - 1][0].c if j and units[j - 1] else " "
             nxt = units[j + 1][0].c if j + 1 < len(units) and units[j + 1] else " "
-            self.windows[key].append((changed[y0:y1, x0:x1], (prev, nxt)))
+            self.windows[key].append((changed[y0:y1, x0:x1].copy(), (prev, nxt)))  # copy: let the page image go
             self.units[key].append(u)
 
     def judge(self) -> int:

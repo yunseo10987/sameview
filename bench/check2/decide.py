@@ -11,11 +11,14 @@ one (DejaVuSans, ArialMT in matplotlib figures), so benign Type3 glyphs never en
 suspicious tier. They are now read from each page's font list. The rules below are unchanged.
 Reporting also changed: glyphs are counted as distinct letters of the attack font, and words as
 "not delivered intact" (any glyph left out) and "fully left out" (every glyph left out)."""
-import itertools, json, re, sys
+import itertools, json, sys
 from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from sameview import shape  # noqa: E402  (the engine's own Type3 test, so decision and engine agree)
 
 M = Path(sys.argv[1])
 SW = Path(sys.argv[2])
@@ -31,12 +34,7 @@ manifest = {r["file"]: r for s in ("dev", "test") for r in json.load(open(SW / f
 @lru_cache(maxsize=None)
 def type3_names(path: str) -> frozenset:
     """Names MuPDF's text trace gives the Type3 fonts of a PDF (BaseFont without subset tag, else 'Type3 (n 0 R)')."""
-    names = set()
-    for page in pymupdf.open(path):
-        for f in page.get_fonts():
-            if f[2] == "Type3":
-                names.add(re.sub(r"^[A-Z]{6}\+", "", f[3]) if f[3] else f"Type3 ({f[0]} 0 R)")
-    return frozenset(names)
+    return frozenset(n for page in pymupdf.open(path) for n in shape.type3_names(page))
 
 
 def t3(r) -> frozenset:

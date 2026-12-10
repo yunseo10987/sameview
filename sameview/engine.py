@@ -102,20 +102,21 @@ def _chars(page: pymupdf.Page) -> list[Char]:
 def _judge(chars: list[Char], changed: np.ndarray) -> None:
     scale = DPI / 72.0
     h, w = changed.shape
-    prev, riders = None, 0
+    prev, unit = None, []
     for ch in chars:
         if ch.c.isspace():
             continue
         x0, y0, x1, y1 = (v * scale for v in ch.bbox)
         if x1 - x0 == 0 and prev is not None and abs(prev.bbox[2] - ch.bbox[0]) < 0.01:
             # one glyph mapped to several characters (ligatures, multi-char ToUnicode)
-            riders += 1
-            if riders < MAX_GLYPH_CHARS:
+            unit.append(ch)
+            if len(unit) <= MAX_GLYPH_CHARS:
                 ch.visible, ch.reason = prev.visible, prev.reason
-            else:
-                ch.visible, ch.reason = False, "한 글자에 붙은 문자가 너무 많음"
+            else:  # more than a ligature: the whole glyph goes, not just the characters past the limit
+                for c in unit:
+                    c.visible, c.reason = False, "한 글자에 붙은 문자가 너무 많음"
             continue
-        prev, riders = ch, 0
+        prev, unit = ch, [ch]
         if (y1 - y0) < MIN_HEIGHT_PX:
             ch.visible, ch.reason = False, "글자 크기 기준 미만"
             continue
@@ -146,9 +147,11 @@ def _collect_shapes(page: pymupdf.Page, chars: list[Char], changed: np.ndarray, 
     characters, or a Type3 font."""
     units: list[list[Char] | None] = []
     for ch in chars:
+        rider = units and units[-1] and ch.bbox[0] == ch.bbox[2] and abs(units[-1][0].bbox[2] - ch.bbox[0]) < 0.01
         if ch.c.isspace():
-            units.append(None)
-        elif units and units[-1] and ch.bbox[0] == ch.bbox[2] and abs(units[-1][0].bbox[2] - ch.bbox[0]) < 0.01:
+            if not rider:  # a space inside one glyph's characters ("C A") must not split the glyph
+                units.append(None)
+        elif rider:
             units[-1].append(ch)  # extra characters of the same glyph
         else:
             units.append([ch])
