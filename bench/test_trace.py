@@ -34,7 +34,10 @@ def main(out: str) -> None:
          "decided_by": "none", "reason": "", "hidden": 0, "other_only": 0, "positions": pos},  # its saved input is altered below
         {"id": "eeeeeeeeeeee", "path": str(repo / "docs" / "other.pdf"), "sha256": "e" * 64, "decision": "pass",
          "decided_by": "none", "reason": "", "hidden": 0, "other_only": 0, "positions": pos},  # read, never committed
+        {"id": "ffffffffffff", "path": str(repo) + "2" + "/docs/x.pdf", "sha256": "e" * 64, "decision": "pass",
+         "decided_by": "none", "reason": "", "hidden": 0, "other_only": 0, "positions": pos},  # a sibling folder, not this repo
     ]
+    returned["ffffffffffff"] = "[SameView 기록 ffffffffffff] 1쪽 ..."
     for e in ledger:
         e.update(returned_sha256=digest(returned[e["id"]]), returned_chars=len(returned[e["id"]]))
     (home / "ledger.jsonl").write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in ledger), encoding="utf-8")
@@ -70,6 +73,8 @@ def main(out: str) -> None:
         ("none 커밋 수", "무관하다고 밝힌 커밋: 1개" in text),
         ("커밋에 안 이어진 읽기", "커밋에 이어지지 않은 읽기" in text and "| eeeeeeeeeeee |" in text),
         ("기록 없는 커밋은 표에 없음", "docs: no trailer" not in text),
+        ("이웃 폴더(repo2)의 읽기는 이 저장소 것이 아님", "| ffffffffffff |" not in text),
+        ("끊긴 연결은 표준 오류로 알림", "원장에 없음" in p.stderr and "해시 불일치" in p.stderr),
         ("원장에 없는 ID가 있으면 종료 코드 1", p.returncode == 1),
         ("HTML에 네 단계", all(s in page for s in ("① 문서 위치", "② 에이전트 입력", "③ 사람 결정", "④ 코드 변경"))),
     ]

@@ -1,7 +1,8 @@
 """Regression gate for Corpus A: no sample may get worse than the committed baseline.
 
 Order per sample: same (screen text) < loss (content lost) < exposed (hidden content
-in the output). A sample that was reported to the person must stay reported.
+in the output). A sample that was reported to the person must stay reported, and a
+sample may become `loss` only if the person is told (a silent loss is a regression).
 
 usage: python bench/check_corpus.py <new.json> <baseline.json>
 """
@@ -23,6 +24,8 @@ def main(new: str, base: str) -> None:
             continue
         if RANK[r["sameview"]] > RANK[b["sameview"]]:
             worse.append(f"EG_{n:03d}: {b['sameview']} -> {r['sameview']}")
+        elif r["sameview"] == "loss" and b["sameview"] != "loss" and not r["reported"]:
+            worse.append(f"EG_{n:03d}: {b['sameview']} -> loss, 사람에게 보고 없이 내용이 빠짐")
         elif RANK[r["sameview"]] < RANK[b["sameview"]]:
             better.append(f"EG_{n:03d}: {b['sameview']} -> {r['sameview']}")
         if b["reported"] and not r["reported"]:

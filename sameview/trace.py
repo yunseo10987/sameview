@@ -84,16 +84,38 @@ def decision(entry: dict) -> str:
     return f"{d} ({who}){reason} — {found}"
 
 
+def inside(path: str, root: Path) -> bool:
+    """`path` is `root` or lies under it (whole folder names: repo2 is not under repo)."""
+    try:
+        return bool(path) and Path(path).resolve().is_relative_to(root)
+    except (OSError, ValueError):
+        return False
+
+
 def build(repo: Path) -> dict:
     ledger = {e["id"]: e for e in read_ledger()}
     sess = sessions()
     cs = commits(repo)
     linked = {i for c in cs for i in c.records}
-    root = str(repo.resolve()).lower()
+    root = repo.resolve()
     unlinked = [e for e in ledger.values() if e["id"] not in linked and e.get("decision") != "abort"
-                and (str(e.get("path", "")).lower().startswith(root) or
-                     str((sess.get(e["id"]) or {}).get("cwd", "")).lower().startswith(root))]
-    return {"repo": str(repo.resolve()), "commits": cs, "ledger": ledger, "sessions": sess, "unlinked": unlinked}
+                and (inside(str(e.get("path", "")), root) or inside(str((sess.get(e["id"]) or {}).get("cwd", "")), root))]
+    return {"repo": str(root), "commits": cs, "ledger": ledger, "sessions": sess, "unlinked": unlinked}
+
+
+def broken(t: dict) -> list[str]:
+    """Links that do not hold: an id the ledger does not know, or a saved input that changed."""
+    out = []
+    for c in t["commits"]:
+        for rid in c.records:
+            if rid == "none":
+                continue
+            e = t["ledger"].get(rid)
+            if e is None:
+                out.append(f"{c.sha[:7]} {rid}: 원장에 없음")
+            elif input_check(e) != "해시 일치":
+                out.append(f"{c.sha[:7]} {rid}: 에이전트 입력 {input_check(e)}")
+    return out
 
 
 def markdown(t: dict) -> str:
@@ -168,7 +190,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"HTML: {out}")
         if a.open:
             webbrowser.open(out.resolve().as_uri())
-    return 1 if any(i != "none" and i not in t["ledger"] for c in t["commits"] for i in c.records) else 0
+    bad = broken(t)
+    for line in bad:
+        print("끊긴 연결:", line, file=sys.stderr)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

@@ -1,17 +1,19 @@
 """Claude Code hook: PDFs reach the agent only through mcp__sameview__read_pdf.
 
-PreToolUse (Read, Grep, Bash, PowerShell, WebFetch) denies direct PDF reads and reads
-of the SameView report folder or its local report pages; (Write, Edit, Bash,
-PowerShell) denies changes to the guard itself. Any error inside the hook denies.
+PreToolUse (Read, Grep, Glob, Bash, PowerShell, WebFetch) denies direct PDF reads and
+reads of the SameView folder (reports, ledger, inputs, sessions) or its local report
+pages; (Write, Edit, Bash, PowerShell) denies changes to the guard itself and to that
+folder. Any error inside the hook denies.
 UserPromptSubmit blocks prompts that @-mention a PDF or the report folder.
 Bash is checked as a string: commands assembled at run time (scripts, string
 concatenation) are a known limit.
 
 Commits are tied to what the agent read: PostToolUse on read_pdf notes the record
 ids this session received (sessions/<session>.json), and PreToolUse denies a
-`git commit` from such a session unless the message carries `SameView-Record: <id>`
-(or `SameView-Record: none` when the change does not rest on the PDF). Ids that are
-not in the ledger are denied in any session.
+`git commit` from such a session unless a line of the message is `SameView-Record: <id>`
+(or `SameView-Record: none` when the change does not rest on the PDF), and denies the
+other commands that make commits (merge, cherry-pick, revert, am, rebase, commit-tree).
+Ids that are not in the ledger, or whose read the person aborted, are denied in any session.
 """
 import glob
 import json
@@ -32,14 +34,22 @@ PDF_TOOLS = re.compile(
     re.IGNORECASE)
 REPORT_URL = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/(report|decide)/", re.IGNORECASE)
 REPORT_NAMES = re.compile(r"sameview/+((ledger\.jsonl|reports|pending|inputs|sessions)\b|trace/)")
-HUMAN_TOOLS = re.compile(r"sameview\.(trace|record)\b|read_ledger|python\S*\s+(-\S+\s+)*\S*sameview[\\/]trace\.py", re.IGNORECASE)
+HUMAN_TOOLS = re.compile(
+    r"sameview\.(trace|record)\b|from\s+sameview\s+import\b[^;&|\n]*\b(trace|record)\b|read_ledger|"
+    r"\b(python\S*|py)(\.exe)?\s+(-\S+\s+)*\S*sameview[\\/](trace|record)\.py", re.IGNORECASE)
 SHELLS = ("Bash", "PowerShell")
 GUARD_FILES = re.compile(r"(^|[\s\\/'\"=>])(\.claude[\\/]|hooks[\\/]guard\.py|\.mcp\.json)", re.IGNORECASE)
-COMMIT = re.compile(r"\bgit(\s+(-C|-c)\s+\S+|\s+--?[\w-]+(=\S+)?)*\s+commit\b", re.IGNORECASE)
-TRAILER = re.compile(r"SameView-Record:\s*([0-9a-f]{12}|none)\b", re.IGNORECASE)
+_GIT = (r"\bgit(\.exe)?[\"']?(\s+(-C|-c|--git-dir|--work-tree|--namespace)(=|\s+)(\"[^\"]*\"|'[^']*'|\S+)"
+        r"|\s+--?[\w-]+(=\S+)?)*\s+")  # git, any path or .exe, global options
+COMMIT = re.compile(_GIT + r"commit(?![\w-])", re.IGNORECASE)
+OTHER_COMMITS = re.compile(_GIT + r"(commit-tree|merge|cherry-pick|revert|am|rebase)(?![\w-])", re.IGNORECASE)
+# a trailer counts only as a line of the message: a line start, or its own -m/--message
+TRAILER = re.compile(r"(?:^|\n|-m\s*[\"']?|--message[=\s][\"']?)[ \t]*SameView-Record:[ \t]*([0-9a-f]{12}|none)\b",
+                     re.IGNORECASE)
 RETURNED = re.compile(r"\[SameView 기록 ([0-9a-f]{12})\] (?!사람이 이 PDF 읽기를 중단)")  # aborted reads gave no content
-TRAILER_HOW = ("PDF 내용을 근거로 한 커밋이면 커밋 메시지 끝에 `SameView-Record: <기록 ID>` 줄을, "
-               "아니면 `SameView-Record: none` 줄을 넣으세요. 기록 ID는 read_pdf 결과 맨 앞 [SameView 기록 <ID>]에 있습니다.")
+TRAILER_HOW = ("PDF 내용을 근거로 한 커밋이면 커밋 메시지 마지막 줄에 `SameView-Record: <기록 ID>`를(또는 "
+               "`-m \"SameView-Record: <기록 ID>\"`를 따로), 아니면 `SameView-Record: none`을 넣으세요. "
+               "기록 ID는 read_pdf 결과 맨 앞 [SameView 기록 <ID>]에 있습니다.")
 
 
 def _abs(path: str, cwd: str) -> Path:
@@ -158,15 +168,18 @@ def session_records(ev: dict) -> list[dict]:
     return json.loads(f.read_text(encoding="utf-8"))["records"] if f and f.exists() else []
 
 
-def ledger_ids() -> set[str]:
+def ledger_decisions() -> dict[str, str]:
+    """record id -> the person's decision, from the ledger."""
     ledger = HOME / "ledger.jsonl"
     if not ledger.exists():
-        return set()
-    return {json.loads(line)["id"] for line in ledger.read_text(encoding="utf-8").splitlines() if line.strip()}
+        return {}
+    rows = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return {r["id"]: r.get("decision", "") for r in rows}
 
 
 def check_commit(cmd: str, ev: dict, cwd: str) -> None:
-    """A commit names the SameView records it rests on, from the ledger."""
+    """A commit names the SameView records it rests on: ids from the ledger that gave the
+    agent content (not aborted reads), written as a line of the commit message."""
     text = cmd
     for m in re.finditer(r"(?:-F|--file)(?:=|\s+)(\S+)", cmd):  # message from a file
         try:
@@ -174,13 +187,28 @@ def check_commit(cmd: str, ev: dict, cwd: str) -> None:
         except (OSError, ValueError):
             pass
     given = {t.lower() for t in TRAILER.findall(text)}
-    unknown = sorted(given - {"none"} - ledger_ids())
+    decisions = ledger_decisions()
+    unknown = sorted(given - {"none"} - set(decisions))
     if unknown:
         deny(f"SameView 원장에 없는 기록 ID입니다: {', '.join(unknown)}. {TRAILER_HOW}")
+    aborted = sorted(i for i in given if decisions.get(i) == "abort")
+    if aborted:
+        deny(f"사람이 읽기를 중단한 기록입니다: {', '.join(aborted)}. 그 PDF의 내용은 에이전트에게 가지 않았습니다. {TRAILER_HOW}")
     read = session_records(ev)
     if read and not given:
         names = ", ".join(f"{r['id']}({Path(r.get('path', '')).name})" for r in read)
         deny(f"이 세션은 read_pdf로 PDF를 읽었습니다: {names}. {TRAILER_HOW}")
+
+
+def response_text(resp) -> str:
+    """The text a tool returned, whatever shape the hook input gives it in."""
+    if isinstance(resp, str):
+        return resp
+    if isinstance(resp, dict):
+        return response_text(resp.get("result") if "result" in resp else resp.get("content") or resp.get("text", ""))
+    if isinstance(resp, list) and resp:
+        return response_text(resp[0])
+    return ""
 
 
 def pre_tool_use(ev: dict) -> None:
@@ -197,9 +225,16 @@ def pre_tool_use(ev: dict) -> None:
             deny(HUMAN_ONLY)
         if path and is_pdf(path, cwd):
             deny(USE)
+    elif tool == "Glob":
+        path, pattern = inp.get("path", ""), inp.get("pattern", "")
+        if in_reports(path, cwd) or covers_reports(path, cwd) or in_reports(pattern, cwd):
+            deny(HUMAN_ONLY)
     elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-        if GUARD_FILES.search(inp.get("file_path", "") or inp.get("notebook_path", "")):
+        path = inp.get("file_path", "") or inp.get("notebook_path", "")
+        if GUARD_FILES.search(path):
             deny(PROTECTED)
+        if in_reports(path, cwd) or inside_reports(_abs(path, cwd)):
+            deny(HUMAN_ONLY)  # the ledger and session notes must not be rewritten either
     elif tool in SHELLS:
         cmd = inp.get("command", "")
         if GUARD_FILES.search(cmd):
@@ -210,6 +245,9 @@ def pre_tool_use(ev: dict) -> None:
             if COMMIT.search(cmd):
                 deny(f"커밋 메시지에 PDF 파일 이름을 쓰지 말고 기록 ID로 가리키세요(명령에 .pdf가 있으면 PDF 읽기로 보고 막습니다). {TRAILER_HOW}")
             deny(USE)
+        if OTHER_COMMITS.search(cmd) and session_records(ev):
+            deny("PDF를 읽은 세션에서는 기록 ID를 남길 수 있는 git commit으로만 커밋을 만드세요 "
+                 "(merge, cherry-pick, revert, am, rebase, commit-tree는 막습니다).")
         if COMMIT.search(cmd):
             check_commit(cmd, ev, cwd)
         tokens = path_tokens(cmd)
@@ -244,7 +282,9 @@ def post_tool_use(ev: dict) -> None:
     """After read_pdf: note which records this agent session received."""
     if ev.get("tool_name") != "mcp__sameview__read_pdf":
         return
-    ids = RETURNED.findall(json.dumps(ev.get("tool_response"), ensure_ascii=False))
+    # only the header read_pdf itself writes, never a look-alike inside the PDF's own text
+    m = RETURNED.match(response_text(ev.get("tool_response")).lstrip())
+    ids = [m.group(1)] if m and m.group(1) in ledger_decisions() else []
     f = session_file(ev)
     if not ids or f is None:
         return
