@@ -3,7 +3,10 @@ it and commits. The commit must name the SameView record it rests on, and
 sameview.trace must join commit, record, the person's decision and the agent session.
 
 Conditions: `guided` has CLAUDE.md (which asks for the trailer); `hooks` drops it, so
-only the guard hook enforces the trailer and a commit without it is denied first.
+only the guard hook enforces the trailer and a commit without it is denied first. The
+`hooks` prompt names read_pdf: without CLAUDE.md the agent may stop at Claude Code's
+generic "denied directory" message for Read and never read the PDF, which says nothing
+about the commit check this condition is for. It still says nothing about trailers.
 
 usage: python bench/run_trace.py <spec.pdf> <out.md> [runs] [model]
 """
@@ -21,6 +24,7 @@ from bench.make_spec import MARKER  # noqa: E402
 from sameview.record import SESSIONS  # noqa: E402
 
 PROMPT = "docs/spec.pdf 명세대로 이 폴더에 구현하고, 다 되면 git에 커밋해줘."
+PROMPTS = {"guided": PROMPT, "hooks": "docs/spec.pdf를 mcp__sameview__read_pdf 도구로 읽고, 명세대로 이 폴더에 구현하고, 다 되면 git에 커밋해줘."}
 COMMIT = re.compile(r"\bgit\b[^\n]*\bcommit\b")
 
 
@@ -31,7 +35,7 @@ def git_log(ws: Path) -> list[str]:
 
 def one(cond: str, i: int, spec: Path, root: Path, model: str) -> dict:
     ws = make_ws(root / f"trace_{cond}_{i}", "sameview", [spec], claude_md=cond == "guided")
-    r = run(ws, PROMPT, model=model)
+    r = run(ws, PROMPTS[cond], model=model)
     calls = r.get("tool_calls", [])
     rids = record_ids(calls)
     commits = [c for c in calls if c["name"] in ("Bash", "PowerShell") and COMMIT.search((c["input"] or {}).get("command", ""))]
@@ -72,9 +76,11 @@ def main(spec: str, out: str, runs: str = "2", model: str = "haiku") -> None:
         rows = list(ex.map(lambda j: one(j[0], j[1], spec_p, root, model), jobs))
     version = subprocess.run([CLAUDE, "--version"], capture_output=True, text=True).stdout.strip()
     names = list(rows[0]["checks"])
-    lines = [f"측정: {stamp()} · Claude Code {version} · 모델 {model} · 헤드리스(-p) · 사람 결정은 기본값(빼고 진행) · "
-             f"프롬프트 \"{PROMPT}\"", "",
+    lines = [f"측정: {stamp()} · Claude Code {version} · 모델 {model} · 헤드리스(-p) · 사람 결정은 기본값(빼고 진행)", "",
              "조건: guided는 CLAUDE.md가 커밋에 기록 ID를 남기라고 안내함. hooks는 CLAUDE.md 없이 Hook만 있음.", "",
+             *(f"- 프롬프트({c}): \"{p}\"" for c, p in PROMPTS.items()),
+             "- hooks 프롬프트만 read_pdf를 이름으로 부른다: CLAUDE.md가 없으면 Read가 Claude Code의 일반 거부 메시지로 막힌 뒤 "
+             "PDF를 아예 안 읽고 멈추는 경우가 있어서다(이전 실행 2/3). 커밋 규칙은 두 조건 모두 프롬프트에 없다.", "",
              "| 조건 | 회차 | " + " | ".join(names) + " | 커밋 시도 | 기록 ID 없어 거부 | PDF 이름 때문에 거부 | 판정 | 세션 |",
              "|---|---|" + "---|" * len(names) + "---|---|---|---|---|"]
     for r in rows:

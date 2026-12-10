@@ -201,8 +201,14 @@ def check_commit(cmd: str, ev: dict, cwd: str) -> None:
 
 
 def response_text(resp) -> str:
-    """The text a tool returned, whatever shape the hook input gives it in."""
+    """The text a tool returned, whatever shape the hook input gives it in. Claude Code
+    2.1.302 passes an MCP tool's answer as a JSON string: '{"result": "..."}'."""
     if isinstance(resp, str):
+        if resp[:1] in "{[":
+            try:
+                return response_text(json.loads(resp))
+            except ValueError:
+                pass
         return resp
     if isinstance(resp, dict):
         return response_text(resp.get("result") if "result" in resp else resp.get("content") or resp.get("text", ""))
