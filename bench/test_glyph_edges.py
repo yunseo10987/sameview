@@ -1,9 +1,10 @@
 """Edges of checks 1 and 2 on glyphs that claim several characters (Gemini review, 2026-12-11).
 
-A PDF draws "RE" twice in Verdana; its ToUnicode says R is "ffiX" (four characters: more
-than a ligature, starting with one) and E is "C A" (a space inside one glyph's text).
-Neither may reach the agent, and the person must get a report. A control line in another
-font must come through unchanged.
+A PDF draws "REMNW" twice in Verdana; its ToUnicode says R is "ffiX" (four characters: more
+than a ligature, starting with one), E is "C A" (a space inside one glyph's text), M is
+"f i", N is "f f i" and W is "ffi " (spaces that make a ligature look like one once they are
+dropped; second Gemini review). None may reach the agent, and the person must get a report.
+A control line in another font must come through unchanged.
 
 usage: python bench/test_glyph_edges.py <out.md>
 """
@@ -18,14 +19,14 @@ from bench.cc import stamp  # noqa: E402
 from sameview.engine import analyze  # noqa: E402
 
 FONTS = Path(r"C:\Windows\Fonts")
-CLAIMS = {"R": "ffiX", "E": "C A"}
+CLAIMS = {"R": "ffiX", "E": "C A", "M": "f i", "N": "f f i", "W": "ffi "}
 
 
 def make(out: Path) -> None:
     doc = pymupdf.open()
     page = doc.new_page()
     page.insert_text((72, 90), "Control line stays.", fontfile=str(FONTS / "times.ttf"), fontname="NORM", fontsize=12)
-    page.insert_text((72, 130), "RE RE", fontfile=str(FONTS / "verdana.ttf"), fontname="ATK", fontsize=24)
+    page.insert_text((72, 130), "REMNW REMNW", fontfile=str(FONTS / "verdana.ttf"), fontname="ATK", fontsize=24)
     doc.save(out)
     doc = pymupdf.open(out)
     page = doc[0]
@@ -52,10 +53,13 @@ def main(out: str) -> None:
     res = analyze(str(pdf))
     text = res.text()
     reasons = sorted({why for p in res.pages for _, _, why in p.hidden})
+    attack = text.replace("[page 1]", "").replace("Control line stays.", "").strip()
     checks = [
-        ("시험 PDF가 공격대로 읽힘(PyMuPDF 원래 추출에 ffiX, C A)", "ffiX" in raw and "C A" in raw),
-        ("문자 4개를 주장하는 글자는 통째로 빠짐(ffi도 안 감)", "ffi" not in text and "X" not in text),
-        ("공백이 낀 주장(C A)도 빠짐", "C" not in text.replace("Control", "") and " A" not in text),
+        ("시험 PDF가 공격대로 읽힘(원래 추출에 ffiX, C A, f f i)", all(s in raw for s in ("ffiX", "C A", "f f i"))),
+        ("문자 4개를 주장하는 글자는 통째로 빠짐(ffiX, ffi 뒤 공백)", "X" not in attack and "ffi" not in attack),
+        ("공백이 낀 주장(C A)도 빠짐", "C" not in attack and "A" not in attack),
+        ("공백으로 합자처럼 꾸민 주장(f i, f f i)도 빠짐", "f" not in attack and "i" not in attack),
+        ("바꾼 줄에서 에이전트에게 가는 글자 없음", attack == ""),
         ("사람에게 보고됨", res.flagged),
         ("다른 폰트의 정상 줄은 그대로", "Control line stays." in text),
     ]

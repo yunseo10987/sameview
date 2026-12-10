@@ -9,6 +9,7 @@ commits carry `SameView-Record: <id>`; sameview.trace joins the three.
 from __future__ import annotations
 
 import datetime as dt
+import errno
 import hashlib
 import html
 import json
@@ -77,30 +78,43 @@ def _ledger_lock():
     write", so two Claude Code sessions reading PDFs at once could overwrite each other's line."""
     HOME.mkdir(parents=True, exist_ok=True)
     with open(HOME / "ledger.lock", "a+b") as f:
-        if os.name == "nt":
-            import msvcrt
-            give_up = time.monotonic() + LOCK_WAIT
-            while True:
-                try:
-                    f.seek(0)
-                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
-                    break
-                except OSError:
-                    if time.monotonic() > give_up:
-                        raise TimeoutError(f"SameView 원장 잠금을 {LOCK_WAIT:.0f}초 안에 얻지 못했습니다: {HOME / 'ledger.lock'}")
-                    time.sleep(0.01)
-            try:
-                yield
-            finally:
+        lock_file(f)
+        try:
+            yield
+        finally:
+            unlock_file(f)
+
+
+def lock_file(f) -> None:
+    """Exclusive lock on byte 0 of an open file, retried only while another process holds it,
+    for at most LOCK_WAIT seconds (Windows and POSIX alike); any other error is raised at once."""
+    give_up = time.monotonic() + LOCK_WAIT
+    while True:
+        try:
+            if os.name == "nt":
+                import msvcrt
                 f.seek(0)
-                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(f, fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(f, fcntl.LOCK_UN)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):  # held by someone else
+                raise
+            if time.monotonic() > give_up:
+                raise TimeoutError(f"SameView 원장 잠금을 {LOCK_WAIT:.0f}초 안에 얻지 못했습니다: {f.name}") from e
+            time.sleep(0.01)
+
+
+def unlock_file(f) -> None:
+    if os.name == "nt":
+        import msvcrt
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_UN)
 
 
 def append_ledger(entry: dict) -> None:

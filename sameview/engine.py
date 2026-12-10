@@ -55,6 +55,7 @@ class PageResult:
     hidden: list = field(default_factory=list)       # (char, bbox, reason)
     other_only: list = field(default_factory=list)   # words another extractor reads but MuPDF does not
     blocks: list = field(default_factory=list)       # (block number, bbox, text) of the returned text, screen order
+    glyphs: list = field(default_factory=list)       # every Char with its verdict, only when analyze(keep_glyphs=True)
     seconds: float = 0.0
     chars: int = 0
 
@@ -104,10 +105,11 @@ def _judge(chars: list[Char], changed: np.ndarray) -> None:
     h, w = changed.shape
     prev, unit = None, []
     for ch in chars:
-        if ch.c.isspace():
-            continue
         x0, y0, x1, y1 = (v * scale for v in ch.bbox)
-        if x1 - x0 == 0 and prev is not None and abs(prev.bbox[2] - ch.bbox[0]) < 0.01:
+        rider = x1 - x0 == 0 and prev is not None and abs(prev.bbox[2] - ch.bbox[0]) < 0.01
+        if ch.c.isspace() and not rider:
+            continue  # a space between glyphs; a space inside one glyph's text ("f f i") is counted below
+        if rider:
             # one glyph mapped to several characters (ligatures, multi-char ToUnicode)
             unit.append(ch)
             if len(unit) <= MAX_GLYPH_CHARS:
@@ -145,19 +147,20 @@ def _collect_shapes(page: pymupdf.Page, chars: list[Char], changed: np.ndarray, 
     """Check 2, first pass: hand the page's suspicious glyphs (shape.suspicious) to the collector.
     The glyph ids are read only on pages that can hold one: a glyph standing for several
     characters, or a Type3 font."""
+    if not CHECK2:
+        return
     units: list[list[Char] | None] = []
     for ch in chars:
         rider = units and units[-1] and ch.bbox[0] == ch.bbox[2] and abs(units[-1][0].bbox[2] - ch.bbox[0]) < 0.01
-        if ch.c.isspace():
-            if not rider:  # a space inside one glyph's characters ("C A") must not split the glyph
-                units.append(None)
-        elif rider:
-            units[-1].append(ch)  # extra characters of the same glyph
+        if rider:
+            units[-1].append(ch)  # extra characters of the same glyph, spaces too ("C A", "f i")
+        elif ch.c.isspace():
+            units.append(None)
         else:
             units.append([ch])
     units = [[c for c in u if c.visible] if u and u[0].visible and u[0].upright else None for u in units]
     type3 = shape.type3_names(page)
-    if not CHECK2 or (not any(u and len(u) > 1 for u in units) and not type3):
+    if not any(u and len(u) > 1 for u in units) and not type3:
         return
     shapes.add(units, _glyph_ids(page), changed, type3)
 
@@ -224,7 +227,8 @@ def _other_only(reader: PdfReader | None, page_no: int, all_text: str) -> list[s
     return sorted({w for w in words if _norm(w) not in have})
 
 
-def analyze(path: str) -> Result:
+def analyze(path: str, keep_glyphs: bool = False) -> Result:
+    """Check a PDF. keep_glyphs keeps each character's verdict on the page result (tests)."""
     data = open(path, "rb").read()
     doc = pymupdf.open(stream=data, filetype="pdf")
     blank_doc = pymupdf.open(stream=data, filetype="pdf")
@@ -256,6 +260,8 @@ def analyze(path: str) -> Result:
         pr = PageResult(number=i + 1, text=text, blocks=blocks, chars=sum(not c.c.isspace() for c in chars))
         pr.hidden = [(c.c, c.bbox, c.reason) for c in chars if not c.visible]
         pr.other_only = _other_only(reader, i, "".join(c.c for c in chars))
+        if keep_glyphs:
+            pr.glyphs = chars
         pr.seconds = seconds + shape_share + time.perf_counter() - t0
         pages.append(pr)
     return Result(path=path, sha256=hashlib.sha256(data).hexdigest(), pages=pages)

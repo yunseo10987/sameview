@@ -131,8 +131,10 @@ def judge(v: np.ndarray, claimed: str) -> str | None:
 def suspicious(claimed: str, type3: bool) -> bool:
     """Glyphs check 2 looks at: a non-ligature run of 2-3 characters on one glyph, or a
     Type3 glyph claiming one letter or digit (narrow letters excepted)."""
-    if 1 < len(claimed) <= 3:
-        return claimed not in LIGATURES and all(33 <= ord(c) < 127 for c in claimed) and any(c in ALPHABET for c in claimed)
+    if 1 < len(claimed) <= 3:  # a space inside (e.g. "f i") never makes a ligature
+        core = claimed.replace(" ", "")
+        return (claimed not in LIGATURES and bool(core) and all(33 <= ord(c) < 127 for c in core)
+                and any(c in ALPHABET for c in core))
     return len(claimed) == 1 and type3 and claimed in ALPHABET and claimed not in NARROW
 
 

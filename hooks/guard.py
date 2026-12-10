@@ -190,24 +190,31 @@ class home_lock:
     and parallel read_pdf calls must not drop each other's record."""
 
     def __enter__(self):
+        """Retried only while another process holds the lock, for at most 10 seconds. A failure
+        here (PostToolUse) does not stop the read that already happened: the session note misses
+        that record, so a later commit is not asked for it; sameview.trace lists it as unlinked."""
+        import errno
+        import time
         HOME.mkdir(parents=True, exist_ok=True)
         self.f = open(HOME / "ledger.lock", "a+b")
-        if os.name == "nt":
-            import msvcrt
-            import time
-            give_up = time.monotonic() + 10  # then fail (the hook denies) rather than hang
-            while True:
-                try:
+        give_up = time.monotonic() + 10
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
                     self.f.seek(0)
                     msvcrt.locking(self.f.fileno(), msvcrt.LK_NBLCK, 1)
-                    return self
-                except OSError:
-                    if time.monotonic() > give_up:
-                        raise TimeoutError("SameView 원장 잠금을 10초 안에 얻지 못했습니다")
-                    time.sleep(0.01)
-        import fcntl
-        fcntl.flock(self.f, fcntl.LOCK_EX)
-        return self
+                else:
+                    import fcntl
+                    fcntl.flock(self.f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except OSError as e:
+                if e.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK) or time.monotonic() > give_up:
+                    self.f.close()
+                    if e.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                        raise TimeoutError("SameView 원장 잠금을 10초 안에 얻지 못했습니다") from e
+                    raise
+                time.sleep(0.01)
 
     def __exit__(self, *exc):
         if os.name == "nt":
@@ -343,7 +350,9 @@ def post_tool_use(ev: dict) -> None:
             "session": ev.get("session_id"), "transcript": ev.get("transcript_path"), "cwd": ev.get("cwd"), "records": []}
         path = (ev.get("tool_input") or {}).get("path", "")
         data["records"] += [{"id": i, "path": path} for i in ids if i not in {r["id"] for r in data["records"]}]
-        f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp = f.with_name(f.name + ".tmp")  # write aside, then swap in: a reader never sees half a note
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, f)
 
 
 def main() -> None:
