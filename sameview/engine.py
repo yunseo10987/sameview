@@ -16,7 +16,7 @@ import numpy as np
 import pymupdf
 from pypdf import PdfReader
 
-logging.getLogger("pypdf").setLevel(logging.ERROR)  # font-encoding notices from the cross-check reader are noise here
+logging.getLogger("pypdf").setLevel(logging.CRITICAL)  # its font-encoding notices (logged as errors) are noise here
 
 DPI = 200
 DIFF_LEVEL = 40      # a pixel counts as changed above this gray-level difference
