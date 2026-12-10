@@ -1,6 +1,6 @@
 # 검사 2 판정 기록: 어떤 글자를 검사하고, 일반 글자 검사를 켤 것인가
 
-판정 재현: 커밋 c8c8e37 (작업 트리 깨끗함) · 2026-12-11T01:41+09:00 · 2026-12-11T01:30+09:00 · `python bench/check2/decide.py evidence/final/check2_measure <swaps> <data>` (측정 자료는 `check2_measure/`, 2026-12-11 01:08~01:18 측정)
+판정 재현: 커밋 c8c8e37 (작업 트리 깨끗함) · 2026-12-11T01:41+09:00 · `python bench/check2/decide.py evidence/final/check2_measure <swaps> <data>` (측정 자료는 `check2_measure/`, 2026-12-11 01:08~01:18 측정)
 
 ## 무엇을 정했나
 
