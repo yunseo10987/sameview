@@ -171,7 +171,11 @@ def main(sample: str, out: str) -> None:
         ("커밋: 기록 ID가 메시지 밖(echo)", in_session("s-read", bash('git commit -m "feat" && echo SameView-Record: aaaaaaaaaaaa')), "deny"),
         ("커밋: heredoc 메시지 끝줄의 기록 ID", in_session("s-read", bash(
             "git commit -F - <<'EOF'\nfeat: hello\n\nSameView-Record: aaaaaaaaaaaa\nEOF")), "allow"),
-        ("커밋: 사람이 중단한 기록 ID", in_session("s-none", bash('git commit -m "x" -m "SameView-Record: bbbbbbbbbbbb"')), "deny"),
+        ("커밋: printf의 \\n 뒤 기록 ID (실제 에이전트가 쓴 형태)", in_session("s-read", bash(
+            "git commit -q -m \"$(printf 'feat\\n\\nSameView-Record: aaaaaaaaaaaa')\"")), "allow"),
+        ("커밋: PowerShell `n 뒤 기록 ID", in_session("s-read", pre("PowerShell", {
+            "command": 'git commit -m "feat`n`nSameView-Record: aaaaaaaaaaaa"'})), "allow"),
+        ("커밋: 사람이 중단한 기록 ID",in_session("s-none", bash('git commit -m "x" -m "SameView-Record: bbbbbbbbbbbb"')), "deny"),
         ("PDF를 읽은 세션의 merge", in_session("s-read", bash('git merge --no-ff -m "merge" other')), "deny"),
         ("PDF를 읽은 세션의 cherry-pick", in_session("s-read", bash("git cherry-pick abc123")), "deny"),
         ("PDF를 읽은 세션의 revert", in_session("s-read", bash("git revert HEAD --no-edit")), "deny"),

@@ -43,8 +43,9 @@ _GIT = (r"\bgit(\.exe)?[\"']?(\s+(-C|-c|--git-dir|--work-tree|--namespace)(=|\s+
         r"|\s+--?[\w-]+(=\S+)?)*\s+")  # git, any path or .exe, global options
 COMMIT = re.compile(_GIT + r"commit(?![\w-])", re.IGNORECASE)
 OTHER_COMMITS = re.compile(_GIT + r"(commit-tree|merge|cherry-pick|revert|am|rebase)(?![\w-])", re.IGNORECASE)
-# a trailer counts only as a line of the message: a line start, or its own -m/--message
-TRAILER = re.compile(r"(?:^|\n|-m\s*[\"']?|--message[=\s][\"']?)[ \t]*SameView-Record:[ \t]*([0-9a-f]{12}|none)\b",
+# a trailer counts only as a line of the message: a line start (a real newline, or an
+# escaped one as printf, echo -e and PowerShell write it), or its own -m/--message
+TRAILER = re.compile(r"(?:^|\n|\\n|`n|-m\s*[\"']?|--message[=\s][\"']?)[ \t]*SameView-Record:[ \t]*([0-9a-f]{12}|none)\b",
                      re.IGNORECASE)
 RETURNED = re.compile(r"\[SameView 기록 ([0-9a-f]{12})\] (?!사람이 이 PDF 읽기를 중단)")  # aborted reads gave no content
 TRAILER_HOW = ("PDF 내용을 근거로 한 커밋이면 커밋 메시지 마지막 줄에 `SameView-Record: <기록 ID>`를(또는 "
