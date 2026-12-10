@@ -6,6 +6,7 @@ text layer changes the rendered page where that character sits.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import time
 import unicodedata
@@ -14,6 +15,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pymupdf
 from pypdf import PdfReader
+
+logging.getLogger("pypdf").setLevel(logging.ERROR)  # font-encoding notices from the cross-check reader are noise here
 
 DPI = 200
 DIFF_LEVEL = 40      # a pixel counts as changed above this gray-level difference

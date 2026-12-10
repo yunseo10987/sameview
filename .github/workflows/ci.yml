@@ -1,0 +1,58 @@
+# SameView CI: unit tests, engine regression on the public benchmark, and a gate
+# that fails when a PDF in the repository has text a person cannot see.
+name: SameView CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  test:
+    name: 시험 (Hook · 추적 · 엔진 회귀)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: 의존성 설치
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements.txt
+      - name: Hook 단위 시험
+        run: |
+          New-Item -ItemType Directory -Force tmp | Out-Null
+          .venv\Scripts\python bench\make_spec.py tmp\spec.pdf
+          .venv\Scripts\python bench\test_guard.py tmp\spec.pdf tmp\guard_unit.md
+      - name: 추적 도구 단위 시험
+        run: .venv\Scripts\python bench\test_trace.py tmp\trace_unit.md
+      - name: PDF 검사 도구가 숨은 글을 잡는지
+        run: |
+          .venv\Scripts\python -m sameview.scan tmp\spec.pdf
+          if ($LASTEXITCODE -ne 1) { throw "숨은 글이 든 시험 PDF가 통과했습니다" }
+          exit 0
+      - name: 엔진 회귀 (Split-View PDF Corpus A, 기준보다 나빠진 샘플이 없어야 함)
+        run: |
+          # 벤치마크 PDF는 이 저장소에 넣지 않고, 공개 저장소의 고정 커밋에서 받아 쓴다
+          git clone --quiet https://github.com/SD957/Split-View-PDF tmp\Split-View-PDF
+          git -C tmp\Split-View-PDF checkout --quiet beea614fe24623225d55720947f4c8e3a6e39ec3
+          .venv\Scripts\python bench\run_corpus.py tmp\Split-View-PDF\corpus_a\pdfs tmp\corpus_a.md
+          .venv\Scripts\python bench\check_corpus.py tmp\corpus_a.json evidence\final\corpus_a_engine.json
+
+  pdf-gate:
+    name: 저장소 PDF 검사
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: 의존성 설치
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements.txt
+      - name: git이 추적하는 모든 PDF 검사
+        run: .venv\Scripts\python -m sameview.scan --summary $env:GITHUB_STEP_SUMMARY
