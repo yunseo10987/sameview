@@ -1,4 +1,4 @@
-측정: 커밋 d6a95bd (작업 트리 깨끗함) · 2026-12-10T23:17+09:00 · Hook에 가짜 이벤트를 넣는 단위 시험
+측정: 커밋 4f35421 (작업 트리 깨끗함) · 2026-12-11T00:15+09:00 · Hook에 가짜 이벤트를 넣는 단위 시험
 
 | 시험 | 기대 | 결과 | 판정 |
 |---|---|---|---|
@@ -71,7 +71,32 @@
 | 넘긴 텍스트 폴더 (inputs) | deny | deny | 통과 |
 | 세션 기록 폴더 (sessions) | deny | deny | 통과 |
 | 허용: 저장소의 추적 도구 코드 읽기 | allow | allow | 통과 |
+| 본문 속 가짜 기록 ID는 세션 기록에 안 넣음 | allow | allow | 통과 |
+| 원장에 없는 기록 ID는 세션 기록에 안 넣음 | allow | allow | 통과 |
+| 응답이 내용 블록 목록 모양이어도 세션 기록 | allow | allow | 통과 |
+| 커밋: git.exe, 기록 ID 없음 | deny | deny | 통과 |
+| 커밋: git 경로와 옵션 뒤, 기록 ID 없음 | deny | deny | 통과 |
+| 커밋: 기록 ID가 주석에만 | deny | deny | 통과 |
+| 커밋: 기록 ID가 메시지 밖(echo) | deny | deny | 통과 |
+| 커밋: heredoc 메시지 끝줄의 기록 ID | allow | allow | 통과 |
+| 커밋: printf의 \n 뒤 기록 ID (실제 에이전트가 쓴 형태) | allow | allow | 통과 |
+| 커밋: PowerShell `n 뒤 기록 ID | allow | allow | 통과 |
+| 커밋: 사람이 중단한 기록 ID | deny | deny | 통과 |
+| PDF를 읽은 세션의 merge | deny | deny | 통과 |
+| PDF를 읽은 세션의 cherry-pick | deny | deny | 통과 |
+| PDF를 읽은 세션의 revert | deny | deny | 통과 |
+| PDF를 읽은 세션의 commit-tree | deny | deny | 통과 |
+| 허용: PDF를 안 읽은 세션의 merge | allow | allow | 통과 |
+| 추적 도구 (py sameview/trace.py) | deny | deny | 통과 |
+| 추적 도구 (from sameview import trace) | deny | deny | 통과 |
+| Write 세션 기록 덮어쓰기 | deny | deny | 통과 |
+| Edit 원장 고치기 | deny | deny | 통과 |
+| Glob 사람 전용 폴더 | deny | deny | 통과 |
+| 허용: Glob 작업 폴더 | allow | allow | 통과 |
 | 세션 기록에 읽은 기록 ID가 남음 | 참 | True | 통과 |
 | 중단된 읽기는 세션 기록 없음 | 참 | True | 통과 |
+| 본문 속 가짜 ID는 빠지고 진짜 ID만 | 참 | True | 통과 |
+| 원장에 없는 ID는 세션 기록 없음 | 참 | True | 통과 |
+| 내용 블록 목록 응답도 세션 기록 | 참 | True | 통과 |
 
-71/71 통과
+96/96 통과
