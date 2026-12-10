@@ -22,8 +22,8 @@ def make_ws(path: Path, kind: str, files: list[Path] = (), noninteractive: bool 
     """kind = baseline (stock Claude Code) or sameview (deny rules + hooks + MCP server).
     claude_md=False drops the CLAUDE.md guidance so bypass tests show what the hooks alone enforce."""
     path = Path(path).resolve()
-    if path.exists():
-        shutil.rmtree(path)
+    if path.exists():  # git marks object files read-only on Windows; a workspace with commits needs this
+        shutil.rmtree(path, onexc=lambda fn, p, _: (os.chmod(p, 0o666), fn(p)))
     (path / "docs").mkdir(parents=True)
     for f in files:
         shutil.copy(f, path / "docs" / Path(f).name)
