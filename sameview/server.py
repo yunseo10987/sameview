@@ -23,7 +23,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from pydantic import BaseModel, Field
 
 from .engine import analyze
-from .record import HOME, REPORTS, append_ledger, digest, write_report
+from .record import HOME, REPORTS, append_ledger, digest, positions, save_input, write_report
 
 PENDING = HOME / "pending"  # human-only list of confirmation pages still waiting
 
@@ -173,11 +173,13 @@ async def read_pdf(path: str, ctx: Context) -> str:
         note = (f" 화면에 보이지 않는 글자 {res.hidden_count}개와 다른 추출기에만 있는 단어 {res.other_only_count}개는 "
                 f"사람에게만 보고하고 뺐습니다." if res.flagged else "")
         out = f"[SameView 기록 {record_id}] {len(res.pages)}쪽, 화면에 보이는 글자만 담았습니다.{note}\n\n{res.text()}"
+    save_input(record_id, out)
     append_ledger({
         "id": record_id, "path": str(p), "sha256": res.sha256, "pages": len(res.pages),
         "hidden": res.hidden_count, "other_only": res.other_only_count,
         "decision": decision, "decided_by": decided_by, "reason": reason, "elicitation_errors": errors,
         "returned_sha256": digest(out), "returned_chars": len(out),
+        "positions": positions(res) if decision != "abort" else [],
     })
     return out
 

@@ -1,9 +1,11 @@
 """Unit test for hooks/guard.py: feed synthetic hook events, expect deny/allow.
-Web cases use a local HTTP server, so the test runs offline.
+Web cases use a local HTTP server, so the test runs offline. Commit cases run
+against a throwaway SameView folder (SAMEVIEW_HOME) with a one-line ledger.
 
 usage: python bench/test_guard.py <sample.pdf> <out.md>
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -14,6 +16,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 GUARD = REPO / "hooks" / "guard.py"
+sys.path.insert(0, str(REPO))
+from bench.cc import stamp  # noqa: E402
 
 
 def serve(pdf: bytes) -> str:
@@ -42,10 +46,11 @@ def serve(pdf: bytes) -> str:
     return f"http://127.0.0.1:{srv.server_address[1]}"
 
 
-def call(event, cwd: Path) -> str:
+def call(event, cwd: Path, home: Path | None = None) -> str:
     """`event` is a dict, or a raw string to feed a broken input."""
     data = event if isinstance(event, str) else json.dumps({"cwd": str(cwd), **event})
-    p = subprocess.run([sys.executable, str(GUARD)], input=data,
+    env = {**os.environ, "SAMEVIEW_HOME": str(home)} if home else None
+    p = subprocess.run([sys.executable, str(GUARD)], input=data, env=env,
                        capture_output=True, text=True, encoding="utf-8", timeout=30)
     if p.returncode == 2:  # Claude Code treats exit code 2 as a block
         return "deny"
@@ -123,13 +128,49 @@ def main(sample: str, out: str) -> None:
         ("알려진 한계: 스크립트 파일 실행", pre("Bash", {"command": "python extract.py"}), "allow"),
         ("알려진 한계: 문자열 조립", pre("Bash", {"command": "python -c \"d=open('do'+'cs/no'+'tes.txt','rb').read()\""}), "allow"),
     ]
-    rows, fails = ["| 시험 | 기대 | 결과 | 판정 |", "|---|---|---|---|"], 0
-    for name, ev, want in cases:
-        got = call(ev, cwd)
+    # commit trace: the ledger knows record aaaaaaaaaaaa; session s-read received it, s-abort only an aborted read
+    home = Path(tempfile.mkdtemp())
+    (home / "ledger.jsonl").write_text(json.dumps({"id": "aaaaaaaaaaaa", "path": str(cwd / "spec.pdf")}) + "\n"
+                                       + json.dumps({"id": "bbbbbbbbbbbb", "path": str(cwd / "spec.pdf")}) + "\n", encoding="utf-8")
+    (cwd / "msg.txt").write_text("feat: hello\n\nSameView-Record: aaaaaaaaaaaa\n", encoding="utf-8")
+    in_session = lambda sid, ev: {**ev, "session_id": sid}  # noqa: E731
+    read_done = lambda rid, text: {"hook_event_name": "PostToolUse", "tool_name": "mcp__sameview__read_pdf",  # noqa: E731
+                                   "tool_input": {"path": "spec.pdf"}, "tool_response": [{"type": "text", "text": f"[SameView 기록 {rid}] {text}"}]}
+    bash = lambda cmd: pre("Bash", {"command": cmd})  # noqa: E731
+    commit_cases = [
+        ("read_pdf 뒤 세션 기록(PostToolUse)", in_session("s-read", read_done("aaaaaaaaaaaa", "1쪽, 화면에 보이는 글자만 담았습니다.")), "allow"),
+        ("중단된 read_pdf는 세션 기록에 안 넣음", in_session("s-abort", read_done("bbbbbbbbbbbb", "사람이 이 PDF 읽기를 중단했습니다.")), "allow"),
+        ("커밋: PDF를 읽은 세션, 기록 ID 없음", in_session("s-read", bash('git add . && git commit -m "feat: hello"')), "deny"),
+        ("커밋: PDF를 읽은 세션, 기록 ID 있음", in_session("s-read", bash('git commit -m "feat: hello" -m "SameView-Record: aaaaaaaaaaaa"')), "allow"),
+        ("커밋: PDF를 읽은 세션, none 선언", in_session("s-read", bash('git commit -m "chore: tidy" -m "SameView-Record: none"')), "allow"),
+        ("커밋: 원장에 없는 기록 ID", in_session("s-none", bash('git commit -m "x" -m "SameView-Record: cccccccccccc"')), "deny"),
+        ("커밋: 메시지 파일(-F)의 기록 ID", in_session("s-read", bash("git -c core.quotepath=off commit -F msg.txt")), "allow"),
+        ("커밋: PowerShell, 기록 ID 없음", in_session("s-read", pre("PowerShell", {"command": 'git commit -m "feat"'})), "deny"),
+        ("커밋 메시지에 PDF 이름", in_session("s-read", bash('git commit -m "spec.pdf 구현" -m "SameView-Record: aaaaaaaaaaaa"')), "deny"),
+        ("허용: PDF를 안 읽은 세션의 커밋", in_session("s-none", bash('git commit -m "feat"')), "allow"),
+        ("허용: 중단만 한 세션의 커밋", in_session("s-abort", bash('git commit -m "feat"')), "allow"),
+        ("허용: git log --grep commit", in_session("s-read", bash("git log --grep commit")), "allow"),
+        ("추적 도구는 사람만 (python -m sameview.trace)", in_session("s-read", bash("python -m sameview.trace .")), "deny"),
+        ("원장 읽는 함수 (read_ledger)", in_session("s-read", bash('python -c "from sameview.record import read_ledger; print(read_ledger())"')), "deny"),
+        ("넘긴 텍스트 폴더 (inputs)", pre("Read", {"file_path": str(home / "inputs" / "aaaaaaaaaaaa.txt")}), "deny"),
+        ("세션 기록 폴더 (sessions)", bash(f"cat {home / 'sessions' / 's-read.json'}"), "deny"),
+        ("허용: 저장소의 추적 도구 코드 읽기", bash("cat sameview/trace.py"), "allow"),
+    ]
+    rows, fails = [f"측정: {stamp()} · Hook에 가짜 이벤트를 넣는 단위 시험", "", "| 시험 | 기대 | 결과 | 판정 |", "|---|---|---|---|"], 0
+    for name, ev, want, h in [(n, e, w, None) for n, e, w in cases] + [(n, e, w, home) for n, e, w in commit_cases]:
+        got = call(ev, cwd, h)
         ok = got == want
         fails += not ok
         rows.append(f"| {name} | {want} | {got} | {'통과' if ok else '실패'} |")
-    rows.append(f"\n{len(cases) - fails}/{len(cases)} 통과")
+    sess = home / "sessions"
+    checks = [("세션 기록에 읽은 기록 ID가 남음", "aaaaaaaaaaaa" in (sess / "s-read.json").read_text(encoding="utf-8")
+               if (sess / "s-read.json").exists() else False),
+              ("중단된 읽기는 세션 기록 없음", not (sess / "s-abort.json").exists())]
+    for name, ok in checks:
+        fails += not ok
+        rows.append(f"| {name} | 참 | {ok} | {'통과' if ok else '실패'} |")
+    total = len(cases) + len(commit_cases) + len(checks)
+    rows.append(f"\n{total - fails}/{total} 통과")
     Path(out).write_text("\n".join(rows) + "\n", encoding="utf-8")
     print("\n".join(rows))
     sys.exit(1 if fails else 0)

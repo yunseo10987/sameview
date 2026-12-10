@@ -42,6 +42,7 @@ class PageResult:
     text: str
     hidden: list = field(default_factory=list)       # (char, bbox, reason)
     other_only: list = field(default_factory=list)   # words another extractor reads but MuPDF does not
+    blocks: list = field(default_factory=list)       # (block number, bbox, text) of the returned text, screen order
     seconds: float = 0.0
     chars: int = 0
 
@@ -117,9 +118,10 @@ def _judge(chars: list[Char], orig: np.ndarray, blank: np.ndarray) -> None:
             ch.visible, ch.reason = False, "화면 변화 없음(가려짐·투명·배경색·대비 부족)"
 
 
-def _rebuild(chars: list[Char]) -> str:
+def _rebuild(chars: list[Char]) -> tuple[str, list[tuple]]:
     """Rebuild text from visible glyphs in screen order: blocks as MuPDF sorts them,
-    then lines by baseline and glyphs by x inside each block."""
+    then lines by baseline and glyphs by x inside each block. Also returns each
+    block (paragraph) with the box its visible glyphs cover, for the ledger."""
     blocks: dict[int, list[list[Char]]] = {}
     for ch in chars:
         if not ch.visible or ch.c.isspace():
@@ -148,8 +150,10 @@ def _rebuild(chars: list[Char]) -> str:
                 gap = u[0].bbox[0] - prev[0].bbox[2]
                 s += (" " if gap > 0.25 * max(u[0].size, 1.0) else "") + "".join(c.c for c in u)
             texts.append(s)
-        out_blocks.append("\n".join(texts))
-    return "\n".join(out_blocks)
+        boxes = [c.bbox for u in blocks[bi] for c in u]
+        bbox = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        out_blocks.append((bi, bbox, "\n".join(texts)))
+    return "\n".join(t for _, _, t in out_blocks), out_blocks
 
 
 def _norm(s: str) -> str:
@@ -186,7 +190,8 @@ def analyze(path: str) -> Result:
                                text=pymupdf.PDF_REDACT_TEXT_REMOVE)
         blank = _gray(bpage)
         _judge(chars, orig, blank)
-        pr = PageResult(number=i + 1, text=_rebuild(chars), chars=sum(not c.c.isspace() for c in chars))
+        text, blocks = _rebuild(chars)
+        pr = PageResult(number=i + 1, text=text, blocks=blocks, chars=sum(not c.c.isspace() for c in chars))
         pr.hidden = [(c.c, c.bbox, c.reason) for c in chars if not c.visible]
         pr.other_only = _other_only(reader, i, "".join(c.c for c in chars))
         pr.seconds = time.perf_counter() - t0

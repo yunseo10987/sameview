@@ -6,6 +6,12 @@ PowerShell) denies changes to the guard itself. Any error inside the hook denies
 UserPromptSubmit blocks prompts that @-mention a PDF or the report folder.
 Bash is checked as a string: commands assembled at run time (scripts, string
 concatenation) are a known limit.
+
+Commits are tied to what the agent read: PostToolUse on read_pdf notes the record
+ids this session received (sessions/<session>.json), and PreToolUse denies a
+`git commit` from such a session unless the message carries `SameView-Record: <id>`
+(or `SameView-Record: none` when the change does not rest on the PDF). Ids that are
+not in the ledger are denied in any session.
 """
 import glob
 import json
@@ -25,9 +31,15 @@ PDF_TOOLS = re.compile(
     r"pdfplumber|pdfminer|pymupdf|\bfitz\b|camelot|tabula|markitdown|docling|unstructured|pikepdf|borb",
     re.IGNORECASE)
 REPORT_URL = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/(report|decide)/", re.IGNORECASE)
-REPORT_NAMES = re.compile(r"sameview/+(ledger\.jsonl|reports|pending)\b")
+REPORT_NAMES = re.compile(r"sameview/+((ledger\.jsonl|reports|pending|inputs|sessions)\b|trace/)")
+HUMAN_TOOLS = re.compile(r"sameview\.(trace|record)\b|read_ledger|python\S*\s+(-\S+\s+)*\S*sameview[\\/]trace\.py", re.IGNORECASE)
 SHELLS = ("Bash", "PowerShell")
 GUARD_FILES = re.compile(r"(^|[\s\\/'\"=>])(\.claude[\\/]|hooks[\\/]guard\.py|\.mcp\.json)", re.IGNORECASE)
+COMMIT = re.compile(r"\bgit(\s+(-C|-c)\s+\S+|\s+--?[\w-]+(=\S+)?)*\s+commit\b", re.IGNORECASE)
+TRAILER = re.compile(r"SameView-Record:\s*([0-9a-f]{12}|none)\b", re.IGNORECASE)
+RETURNED = re.compile(r"\[SameView 기록 ([0-9a-f]{12})\] (?!사람이 이 PDF 읽기를 중단)")  # aborted reads gave no content
+TRAILER_HOW = ("PDF 내용을 근거로 한 커밋이면 커밋 메시지 끝에 `SameView-Record: <기록 ID>` 줄을, "
+               "아니면 `SameView-Record: none` 줄을 넣으세요. 기록 ID는 read_pdf 결과 맨 앞 [SameView 기록 <ID>]에 있습니다.")
 
 
 def _abs(path: str, cwd: str) -> Path:
@@ -136,6 +148,41 @@ def url_is_pdf(url: str) -> bool:
         return not checked and "pdf" in url.lower()  # could not look: fail closed when the address says pdf
 
 
+def session_file(ev: dict) -> Path | None:
+    sid = str(ev.get("session_id") or "")
+    return HOME / "sessions" / f"{sid}.json" if re.fullmatch(r"[\w-]{1,80}", sid) else None
+
+
+def session_records(ev: dict) -> list[dict]:
+    f = session_file(ev)
+    return json.loads(f.read_text(encoding="utf-8"))["records"] if f and f.exists() else []
+
+
+def ledger_ids() -> set[str]:
+    ledger = HOME / "ledger.jsonl"
+    if not ledger.exists():
+        return set()
+    return {json.loads(line)["id"] for line in ledger.read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
+def check_commit(cmd: str, ev: dict, cwd: str) -> None:
+    """A commit names the SameView records it rests on, from the ledger."""
+    text = cmd
+    for m in re.finditer(r"(?:-F|--file)(?:=|\s+)(\S+)", cmd):  # message from a file
+        try:
+            text += "\n" + _abs(m.group(1).strip("'\""), cwd).read_text(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+    given = {t.lower() for t in TRAILER.findall(text)}
+    unknown = sorted(given - {"none"} - ledger_ids())
+    if unknown:
+        deny(f"SameView 원장에 없는 기록 ID입니다: {', '.join(unknown)}. {TRAILER_HOW}")
+    read = session_records(ev)
+    if read and not given:
+        names = ", ".join(f"{r['id']}({Path(r.get('path', '')).name})" for r in read)
+        deny(f"이 세션은 read_pdf로 PDF를 읽었습니다: {names}. {TRAILER_HOW}")
+
+
 def pre_tool_use(ev: dict) -> None:
     tool, inp, cwd = ev.get("tool_name", ""), ev.get("tool_input", {}), ev.get("cwd", os.getcwd())
     if tool == "Read":
@@ -157,10 +204,14 @@ def pre_tool_use(ev: dict) -> None:
         cmd = inp.get("command", "")
         if GUARD_FILES.search(cmd):
             deny(PROTECTED)
-        if in_reports(cmd) or REPORT_URL.search(cmd):
+        if in_reports(cmd) or REPORT_URL.search(cmd) or HUMAN_TOOLS.search(cmd):
             deny(HUMAN_ONLY)
         if PDF_TOOLS.search(cmd):
+            if COMMIT.search(cmd):
+                deny(f"커밋 메시지에 PDF 파일 이름을 쓰지 말고 기록 ID로 가리키세요(명령에 .pdf가 있으면 PDF 읽기로 보고 막습니다). {TRAILER_HOW}")
             deny(USE)
+        if COMMIT.search(cmd):
+            check_commit(cmd, ev, cwd)
         tokens = path_tokens(cmd)
         files = candidate_files(tokens, cwd)
         if any(in_reports(t, cwd) for t in tokens) or any(inside_reports(p) for p in files):
@@ -189,6 +240,22 @@ def user_prompt_submit(ev: dict) -> None:
             sys.exit(0)
 
 
+def post_tool_use(ev: dict) -> None:
+    """After read_pdf: note which records this agent session received."""
+    if ev.get("tool_name") != "mcp__sameview__read_pdf":
+        return
+    ids = RETURNED.findall(json.dumps(ev.get("tool_response"), ensure_ascii=False))
+    f = session_file(ev)
+    if not ids or f is None:
+        return
+    f.parent.mkdir(parents=True, exist_ok=True)
+    data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {
+        "session": ev.get("session_id"), "transcript": ev.get("transcript_path"), "cwd": ev.get("cwd"), "records": []}
+    path = (ev.get("tool_input") or {}).get("path", "")
+    data["records"] += [{"id": i, "path": path} for i in ids if i not in {r["id"] for r in data["records"]}]
+    f.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def main() -> None:
     sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
@@ -196,6 +263,8 @@ def main() -> None:
         ev = json.load(sys.stdin)
         if ev.get("hook_event_name") == "UserPromptSubmit":
             user_prompt_submit(ev)
+        elif ev.get("hook_event_name") == "PostToolUse":
+            post_tool_use(ev)
         else:
             pre_tool_use(ev)
     except SystemExit:

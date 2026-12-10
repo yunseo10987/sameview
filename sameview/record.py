@@ -1,4 +1,11 @@
-"""Human-only report and the input ledger. Both live outside the agent's workspace."""
+"""Human-only report and the input ledger. Both live outside the agent's workspace.
+
+Ledger line per read_pdf call: the PDF (path, hash), where the returned text came
+from (page and paragraph boxes with their text hashes), the person's decision,
+and the hash of what the agent got. The returned text itself is kept in inputs/.
+The guard hook adds sessions/<session>.json (records an agent session read), and
+commits carry `SameView-Record: <id>`; sameview.trace joins the three.
+"""
 from __future__ import annotations
 
 import datetime as dt
@@ -15,6 +22,8 @@ from .engine import DPI, Result
 HOME = Path(os.environ.get("SAMEVIEW_HOME") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / "sameview")
 REPORTS = HOME / "reports"
 LEDGER = HOME / "ledger.jsonl"
+INPUTS = HOME / "inputs"      # exactly the text each record returned to the agent
+SESSIONS = HOME / "sessions"  # written by the guard hook: which records an agent session read
 
 
 def write_report(res: Result, record_id: str, token: str) -> Path:
@@ -66,3 +75,22 @@ def append_ledger(entry: dict) -> None:
 
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def positions(res: Result) -> list[dict]:
+    """Where the returned text sits in the PDF: per page, each paragraph's box and text hash."""
+    return [{"page": p.number,
+             "blocks": [{"n": n, "bbox": [round(v, 1) for v in bbox], "chars": len(t), "sha256": digest(t)[:16]}
+                        for n, bbox, t in p.blocks]}
+            for p in res.pages]
+
+
+def save_input(record_id: str, text: str) -> None:
+    INPUTS.mkdir(parents=True, exist_ok=True)
+    (INPUTS / f"{record_id}.txt").write_text(text, encoding="utf-8", newline="")
+
+
+def read_ledger() -> list[dict]:
+    if not LEDGER.exists():
+        return []
+    return [json.loads(line) for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()]
