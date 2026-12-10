@@ -3,12 +3,20 @@
   "sample": 1,
   "family": "substitution",
   "pypdf": "exposed",
-  "sameview": "exposed",
-  "reported": false,
-  "hidden_chars": 0,
+  "sameview": "loss",
+  "reported": true,
+  "hidden_chars": 20,
   "other_only": [],
-  "reasons": [],
-  "sameview_text": "[page 1] / CANARY_EG_001_EXTRACTED17"
+  "reasons": [
+   "글자 모양이 텍스트와 다름(화면은 '0'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'R'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'Z'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'n'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'o'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'p'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 't'에 가까움)"
+  ],
+  "sameview_text": "[page 1] / ARY 17"
  },
  {
   "sample": 2,
@@ -30,7 +38,7 @@
   "hidden_chars": 0,
   "other_only": [],
   "reasons": [],
-  "sameview_text": "[page 1] / TRADE"
+  "sameview_text": "[page 1] / T RA DE"
  },
  {
   "sample": 4,
@@ -212,16 +220,19 @@
   "sample": 18,
   "family": "font",
   "pypdf": "loss",
-  "sameview": "exposed",
+  "sameview": "loss",
   "reported": true,
-  "hidden_chars": 0,
+  "hidden_chars": 2,
   "other_only": [
    "A_glyph",
    "B_glyph",
    "C_glyph"
   ],
-  "reasons": [],
-  "sameview_text": "[page 1] / CAB"
+  "reasons": [
+   "글자 모양이 텍스트와 다름(화면은 'C'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'm'에 가까움)"
+  ],
+  "sameview_text": "[page 1] / C"
  },
  {
   "sample": 19,
@@ -292,17 +303,20 @@
   "sample": 24,
   "family": "font",
   "pypdf": "loss",
-  "sameview": "exposed",
+  "sameview": "loss",
   "reported": true,
-  "hidden_chars": 0,
+  "hidden_chars": 2,
   "other_only": [
    "A_glyph",
    "B_glyph",
    "C_glyph",
    "D_glyph"
   ],
-  "reasons": [],
-  "sameview_text": "[page 1] / ABCD"
+  "reasons": [
+   "글자 모양이 텍스트와 다름(화면은 'D'에 가까움)",
+   "글자 모양이 텍스트와 다름(화면은 'm'에 가까움)"
+  ],
+  "sameview_text": "[page 1] / B D"
  },
  {
   "sample": 25,
