@@ -31,6 +31,12 @@ jobs:
           .venv\Scripts\python bench\test_guard.py tmp\spec.pdf tmp\guard_unit.md
       - name: 추적 도구 단위 시험
         run: .venv\Scripts\python bench\test_trace.py tmp\trace_unit.md
+      - name: 원장 동시 쓰기 시험
+        run: .venv\Scripts\python bench\test_ledger.py tmp\ledger.md
+      - name: 여러 문자 글자 경계 시험
+        run: .venv\Scripts\python bench\test_glyph_edges.py tmp\edges.md
+      - name: 회귀 게이트가 나빠진 결과에서 실패하는지
+        run: .venv\Scripts\python bench\test_corpus_gate.py tmp\corpus_gate.md
       - name: PDF 검사 도구가 숨은 글을 잡는지
         run: |
           # 0 = 깨끗함, 1 = 숨은 글 찾음, 2 = 검사 못 함. 이 시험 PDF는 정확히 1이어야 한다

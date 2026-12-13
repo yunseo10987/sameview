@@ -20,7 +20,7 @@ Claude Code가 PDF를 읽을 때 **사람 화면에 보이는 글자만** 에이
 | 검사 3 · 화면 순서 | 글자를 화면 좌표로 다시 정렬하고, PDF의 공백 글자로 띄어쓰기를 정합니다. | `sameview/engine.py` |
 | 사람 확인 | 숨은 글자가 있으면 브라우저에 확인 화면(일회용 주소)을 열고, 사람이 "숨은 부분 빼고 진행" 또는 "중단"을 누를 때까지 에이전트를 기다리게 합니다. 숨은 내용은 에이전트에게 가지 않습니다. | `sameview/server.py`, `sameview/record.py` |
 | 입력 기록과 커밋 연결 | 읽을 때마다 원장에 PDF 해시, 넘긴 글의 쪽·문단 위치와 해시, 사람의 결정을 남깁니다. PDF를 읽은 세션의 `git commit`은 메시지에 `SameView-Record: <기록 ID>`(PDF와 무관하면 `none`)가 있어야 통과합니다. 사람은 `sameview.trace`로 커밋에서 근거 문서까지 거슬러 봅니다. | `sameview/record.py`, `hooks/guard.py`, `sameview/trace.py` |
-| CI | Hook·추적·원장 시험, 공개 벤치마크 회귀(기준보다 나빠지면 실패), 저장소에 들어온 PDF 검사를 GitHub Actions(Windows)에서 돌립니다. | `.github/workflows/ci.yml`, `sameview/scan.py` |
+| CI | Hook·추적·원장·글자 경계·회귀 게이트 시험, 공개 벤치마크 회귀(기준보다 나빠지면 실패), 저장소에 들어온 PDF 검사를 GitHub Actions(Windows)에서 돌립니다. | `.github/workflows/ci.yml`, `sameview/scan.py` |
 
 **사람 확인 화면.** 빨간 상자가 화면에 보이지 않는 글자의 위치이고, 오른쪽에 숨은 원문(사람에게만)과 에이전트가 받을 글이 나옵니다.
 
@@ -103,10 +103,11 @@ New-Item -ItemType Directory -Force docs | Out-Null
 | 파일 | 종류 | 내용 |
 |---|---|---|
 | `CLAUDE.md` | 운영 지침 | PDF는 `read_pdf`로만 읽고, 뺀 내용을 추측하거나 다시 읽지 않으며, 커밋에 기록 ID를 남긴다. |
-| `.claude/settings.json` | 권한 규칙 · Hook 등록 | PDF와 사람 전용 폴더의 Read·Edit 거부, `read_pdf` 허용, PreToolUse(Read·Grep·Glob·Bash·PowerShell·WebFetch·Write·Edit)·PostToolUse(read_pdf)·UserPromptSubmit Hook 등록. |
+| `.claude/settings.json` | 권한 규칙 · Hook 등록 | PDF와 사람 전용 폴더의 Read·Edit 거부, `read_pdf` 허용, PreToolUse(Read·Grep·Glob·Bash·PowerShell·WebFetch·Write·Edit·MultiEdit·NotebookEdit)·PostToolUse(read_pdf)·UserPromptSubmit Hook 등록. |
 | `hooks/guard.py` | Hook | 직접 PDF 읽기, 사람 전용 폴더 접근, 설정 변경, 기록 ID 없는 커밋을 거부. read_pdf 뒤 세션이 받은 기록을 적어 둔다. 오류가 나면 거부(fail-closed). |
 | `.mcp.json` | MCP 서버 등록 | `sameview` 서버(`python -m sameview.server`, 도구 `read_pdf`). |
 | `.github/workflows/ci.yml` | CI | 단위 시험, Corpus A 회귀, 저장소 PDF 검사. |
+| (없음) | Skill · 플러그인 | 쓰지 않습니다. 개발할 때 쓴 외부 검토 도구(Gemini 검토 스크립트)는 SameView가 쓰는 하네스가 아니라 넣지 않았습니다. 검토 결과는 `evidence/inspection/`, 처리 기록은 `evidence/CORRECTIONS.md`에 있습니다. |
 
 ## 시험과 결과
 
