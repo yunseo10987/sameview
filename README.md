@@ -188,3 +188,7 @@ docs/            README 그림
 ## 참고
 
 - Side Liu, Jiang Ming. *What Users See Is Not What Models Read: Split-View PDFs in Document-to-LLM Supply Chains*. arXiv:2606.15020. 벤치마크: https://github.com/SD957/Split-View-PDF
+
+## 라이선스
+
+MIT (`LICENSE`). 벤치마크 PDF(Split-View-PDF)는 이 저장소에 들어 있지 않으며 그 저장소의 조건을 따릅니다.
