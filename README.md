@@ -161,6 +161,7 @@ New-Item -ItemType Directory -Force tmp | Out-Null
 .venv\Scripts\python bench\test_trace.py tmp\trace_unit.md                   # 추적 도구
 .venv\Scripts\python bench\test_ledger.py tmp\ledger.md                      # 원장 동시 쓰기
 .venv\Scripts\python bench\test_glyph_edges.py tmp\edges.md                  # 여러 문자 글자 경계
+.venv\Scripts\python bench\test_corpus_gate.py tmp\corpus_gate.md            # 회귀 게이트가 나빠진 결과에서 실패
 ```
 
 벤치마크 PDF는 라이선스 표기가 없어 이 저장소에 넣지 않았습니다. 따로 받아서 씁니다.
@@ -191,4 +192,4 @@ docs/            README 그림
 
 ## 라이선스
 
-MIT (`LICENSE`). 벤치마크 PDF(Split-View-PDF)는 이 저장소에 들어 있지 않으며 그 저장소의 조건을 따릅니다.
+MIT (`LICENSE`). 벤치마크 PDF(Split-View-PDF)는 이 저장소에 들어 있지 않고 MIT 대상도 아닙니다.
